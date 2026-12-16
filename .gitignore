@@ -1,0 +1,17 @@
+# 环境变量（含 API Key）
+.env
+
+# Milvus 容器数据卷
+data/etcd/
+data/minio/
+data/milvus/
+data/uploads/
+data/local_store/
+data/sessions/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

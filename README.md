@@ -1,0 +1,263 @@
+# 困惑感知的自适应 RAG 答疑系统
+
+基于 **Milvus / 本地向量库 + DashScope 或 Ollama + Flask** 的学习资料知识库答疑系统。在标准 RAG 之上增加了**学习困惑感知**：识别学生每一轮的「困惑 / 挫败 / 好奇 / 中性」状态，自动改写追问、调整检索宽度，并按状态切换教学策略（换种说法重讲、分步拆解、情绪安抚、原理拓展）。项目的重点是让 RAG 的控制流程感知“学生是否理解”，而不仅仅是返回相似片段。
+
+## 主要工作
+
+1. **学习状态识别**：基于中文线索的规则打分（困惑 / 挫折 / 好奇 / 中性），可选调用大模型对模糊样本复核；连续困惑时自动升级教学策略。
+2. **多轮检索改写与主题锚定**：短追问或含指代词的输入会拼回上一轮主题；连续困惑时锚定原始问题，避免检索查询被“还是没懂”这类元话语带偏。
+3. **自适应检索与策略生成**：困惑 / 挫败状态下扩大召回宽度，并按状态选择 `clarify` / `step_by_step` / `encourage` / `deepen` / `normal` 教学指令。
+4. **可插拔的 RAG 基础设施**：直接使用 `pymilvus` + `openai` SDK，不依赖 LangChain；本地 JSON 与 Milvus 后端可切换，支持同名文档覆盖更新、引用溯源和拒答。
+5. **可复现的工程实现**：47 个单元测试与 3 个离线评测脚本不依赖外部服务；提供 Flask REST API、命令行脚本和原生前端页面。
+
+## 功能
+
+- 文档入库：支持 PDF / TXT / MD / DOCX / CSV / XLSX，按 `chunk_size=500 / overlap=50` 递归切分
+- 向量化与存储：本地 Ollama `bge-m3`（1024 维）/ DashScope `text-embedding-v1`（1536 维），后端支持本地 JSON 或 Milvus HNSW
+- RAG 问答：相似度检索 → 阈值过滤 → 拼接参考资料 → 生成带 `[编号]` 引用的回答
+- **学习困惑感知**：规则线索 + 大模型复核识别学习状态；连续困惑自动升级策略；困惑/挫败时多召回片段
+- **多轮会话**：会话持久化到 `data/sessions/`；追问自动补全检索查询（如「还是没懂」结合上一轮问题）
+- 参考来源与置信度：返回命中的来源文件、页码、片段序号、分数与摘要
+- 文档更新：同名文件默认覆盖更新（按 `source` 删除旧片段后重新入库）
+- 三种使用方式：命令行脚本、Flask REST API、自带前端页面
+
+## 目录结构
+
+```
+rag-kb-assistant/
+├── app/
+│   ├── __init__.py            # create_app 工厂，注册蓝图与静态页面
+│   ├── config.py              # 从 .env / 环境变量读取配置
+│   ├── domain.py              # Document / AnswerResult 数据结构
+│   ├── ingestion.py           # 多格式文档解析与递归切分
+│   ├── vector_index.py        # 向量索引抽象与 Milvus 实现
+│   ├── local_index.py         # 本地 JSON 向量索引（无需 Docker）
+│   ├── rag.py                 # 阈值过滤、上下文拼接、LLM 生成回答
+│   ├── learning_state.py      # 学习困惑/情绪识别与教学策略（rule / llm / hybrid）
+│   ├── sessions.py            # 多轮会话持久化（data/sessions/*.json）
+│   ├── tutoring.py            # 困惑感知答疑编排：识别 → 改写 → 检索 → 策略生成
+│   └── api/
+│       ├── dependencies.py    # 应用工厂依赖与统一错误处理
+│       ├── knowledge.py       # /api/knowledge/* 文档、检索与问答
+│       └── chat.py            # /api/chat/* 多轮困惑感知对话
+├── scripts/
+│   ├── ingest.py              # 命令行入库
+│   └── ask.py                 # 命令行问答
+├── frontend/                  # 原生 HTML / CSS / JS 对话页面
+├── evals/                     # 离线评测与消融实验
+│   ├── data/                  # 小型原创语料、检索题、状态标注、追问数据
+│   ├── results/               # 评测结果 JSON（随仓库提交）
+│   ├── embedders.py           # 离线哈希向量 / 真实 API embedding
+│   ├── metrics.py             # Recall@k、MRR、Macro-F1、混淆矩阵
+│   ├── run_retrieval_eval.py  # 检索评测与阈值扫描
+│   ├── run_state_eval.py      # 学习状态识别评测
+│   └── run_ablation_eval.py   # 追问改写与多轮策略消融
+├── tests/                     # pytest 单元测试（不需要 Milvus 和 API Key）
+├── docker-compose.yml         # Milvus standalone（etcd + minio + milvus）
+├── requirements.txt
+└── .env.example
+```
+
+## 快速开始
+
+项目支持两种向量库后端，用 `.env` 里的 `VECTOR_BACKEND` 切换：
+
+| 方式 | 后端 | 需要 Docker | 适合 |
+|---|---|---|---|
+| A. 本地版（默认） | `local`，JSON 文件存储 | 不需要 | 先跑通全流程、本地演示 |
+| B. Milvus 版 | `milvus`，真实向量数据库 | 需要 | 演示向量库、贴近企业方案 |
+
+### 公共步骤：安装依赖并配置
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1   Git Bash: source .venv/Scripts/activate
+pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+Copy-Item .env.example .env      # macOS/Linux 用 cp
+# 编辑 .env，填入 DASHSCOPE_API_KEY；VECTOR_BACKEND 默认 local
+
+pytest -q                        # 应显示 47 passed，不消耗模型额度
+```
+
+### 方式 A：本地版（无需 Docker）
+
+```bash
+python server.py
+```
+
+浏览器打开 http://localhost:5000 ，在左侧上传文档后即可提问。
+向量数据保存在 `data/local_store/<集合名>.json`，删除该文件或调用 `DELETE /api/knowledge/collections/<集合名>` 即可清空。
+
+### 方式 B：Milvus 版
+
+```bash
+docker compose up -d             # 首次会拉镜像，等 rag-milvus 变为 healthy
+# 把 .env 里的 VECTOR_BACKEND 改为 milvus 后：
+python server.py
+```
+
+### 命令行使用（两种后端通用）
+
+```bash
+python scripts/ingest.py data/uploads/示例.pdf
+python scripts/ask.py "这份文档讲了什么？"
+```
+
+## 学习困惑感知答疑
+
+每轮对话依次执行：**状态识别 → 追问查询改写 → 自适应检索 → 教学策略生成 → 记录会话**。
+
+| 识别状态 | 触发条件（规则模式示例） | 教学策略 | 对回答的要求 |
+|---|---|---|---|
+| 困惑 `confused` | 命中「没懂 / 看不懂 / 不明白 / 什么意思」等线索 | 首次：`clarify` 换种说法重讲 + 举例 | 先安抚、通俗重讲、给例子、总结要点 |
+| 困惑（连续 ≥2 轮或困惑度 ≥0.75） | 最近对话中连续处于困惑/挫败 | `step_by_step` 分步拆解 + 类比 + 检查理解 | 拆成 2~4 小步，最后提一个小问题检查理解 |
+| 挫败 `frustrated` | 命中「好难 / 崩溃 / 学不会 / 焦虑」等 | `encourage` 情绪安抚 + 降低难度重讲 | 先鼓励并正常化情绪，再给最简例子 |
+| 好奇 `curious` | 命中「深入 / 推导 / 原理 / 区别」等 | `deepen` 原理展开 + 延伸 | 补充原理与适用条件，区分资料与延伸 |
+| 中性 `neutral` | 无上述线索 | `normal` 常规解答 | 直接准确回答 |
+
+其他机制：
+- **询问改写**：当前消息 ≤14 字或含「这个 / 还是 / 没懂」等指代词时，把上一轮学生问题与当前消息拼接后检索；展示在回答的「检索改写」处。
+- **检索宽度自适应**：困惑 / 挫败状态下 `k = TOP_K + CONFUSION_K_BOOST`（默认 7），最多 20。
+- **判定模式** `LEARNER_STATE_MODE`：`rule` 纯关键词规则（快、可解释）；`llm` 全部交大模型输出 JSON；`hybrid`（默认）规则为主，困惑+挫败分落在 0.15~0.60 的模糊区间才调大模型复核，调用失败自动回落规则。
+- **会话记录**：`data/sessions/<id>.json` 保存每轮的用户消息、识别状态、策略、检索查询、来源与置信度，可直接作为评测数据来源。
+
+## 模型与 API 要求
+
+不绑定具体厂商，只要提供 **OpenAI 兼容接口** 即可。需要两类模型：
+
+| 用途 | 要求 | 默认值 |
+|---|---|---|
+| Embedding（入库 + 检索向量化） | 必须支持 `/embeddings`；输出维度要与 `EMBEDDING_DIM` 一致 | DashScope `text-embedding-v1`（1536 维） |
+| Chat（生成回答） | 支持 `/chat/completions` 与 system/user 消息 | DashScope `qwen-plus` |
+
+- **同一家服务商**：只填 `DASHSCOPE_API_KEY`（或把 `DASHSCOPE_BASE_URL` 换成其他兼容网关地址）+ 对应的模型名。
+- **不同服务商**（例如聊天用 DeepSeek、向量用硅基流动）：额外填 `LLM_API_KEY / LLM_BASE_URL` 与 `EMBEDDING_API_KEY / EMBEDDING_BASE_URL`，留空项自动沿用 `DASHSCOPE_*`。
+- **换 Embedding 模型必须同步改 `EMBEDDING_DIM`，并清空旧向量后重新上传全部文档**（不同模型向量不在同一空间，不能混用）。
+- 常见模型维度参考：`text-embedding-v1/v2` 1536、`text-embedding-v3/v4` 默认 1024、OpenAI `text-embedding-3-small` 1536、`text-embedding-3-large` 3072、`bge-m3` 1024。以服务商文档为准。
+- 注意：DeepSeek 目前只提供对话模型、没有 embedding 接口，需要搭配另一家向量服务；本地 Ollama 可用 `LLM_BASE_URL=http://localhost:11434/v1`、Key 随便填。
+- PDF 文本提取依赖 `pypdf>=7.4`：旧版 5.x 遇到字体编码异常（ToUnicode CMap 损坏）的 PDF 会整页提取失败；扫描版 PDF 无文字层，需先 OCR。
+
+## REST API
+
+成功时直接返回业务结果字段；失败时返回 `{"error": {"code", "message"}}`（如 `collection_not_found`、`invalid_argument`、`file_too_large`）。
+
+| 端点 | 方法 | 请求体 / 参数 | 说明 |
+|---|---|---|---|
+| `/api/knowledge/documents` | POST | multipart：`file`、`collection_name?`、`replace?` | 上传文件并入库 |
+| `/api/knowledge/documents/import` | POST | JSON：`file_path`、`collection_name?`、`replace?` | 按服务器本地路径入库 |
+| `/api/knowledge/query` | POST | JSON：`question`、`collection_name?`、`k?` | RAG 问答 |
+| `/api/knowledge/search` | POST | JSON：`query`、`collection_name?`、`k?` | 纯相似度检索 |
+| `/api/knowledge/collections/<name>` | GET | 路径参数：集合名 | 集合行数、文档列表、模型信息 |
+| `/api/knowledge/collections/<name>` | DELETE | 路径参数：集合名 | 清空集合数据 |
+| `/api/chat/messages` | POST | JSON：`message`、`session_id?`、`collection_name?`、`k?` | 困惑感知多轮问答，返回回答 + `learner_state` + `retrieval_query` + `used_k` |
+| `/api/chat/sessions/<session_id>` | GET | 路径参数：`session_id` | 查看会话历史（含每轮状态与策略） |
+| `/api/chat/sessions/<session_id>` | DELETE | 路径参数：`session_id` | 清空并结束该会话 |
+| `/api/health` | GET | — | 健康检查 |
+
+示例：
+
+```bash
+curl -X POST http://localhost:5000/api/knowledge/query \
+  -H "Content-Type: application/json" \
+  -d '{"question": "什么是 RAG？", "collection_name": "knowledge_base", "k": 5}'
+```
+
+## 设计取舍
+
+| 设计问题 | 本实现 | 原因 |
+|---|---|---|
+| 相似度过滤方向 | 默认 `COSINE`，按 `score >= threshold` 过滤；使用 `L2` 时自动反转为 `<=` | 避免距离/相似度方向混用 |
+| 依赖 | 只依赖 `pymilvus` + `openai` SDK，自行实现切分与检索编排 | 链路透明、减少版本冲突 |
+| 重复上传 | 按 `source` 删除旧片段后重新入库 | 避免同名文档重复召回 |
+| 引用与拒答 | 回答带 `[编号]`，返回 sources、score、confidence；无命中时不调用 LLM | 让来源可追溯、拒答可检查 |
+| 向量存储 | 默认本地 JSON，可切换 Milvus HNSW | 无 Docker 也能跑通，同时支持真实向量库 |
+| 多轮交互 | 会话持久化，状态、策略、检索改写写入 turn | 便于复现分析与后续评测 |
+| 测试与评测 | 47 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
+
+## 评测结果
+
+所有评测均可在离线环境复现，数据、脚本与结果分别在 `evals/data/`、`evals/*.py`、`evals/results/`。
+
+### 总览
+
+| 评测项 | 数据规模 | 指标 | 结果 |
+|---|---|---|---|
+| 检索（哈希向量，dim=1024，chunk=200/50） | 12 篇原创文档、28 道检索题 | Recall@1 / R@3 / R@5 / MRR@10 | **0.8929 / 0.9643 / 1.0000 / 0.9315** |
+| 检索（chunk=350/50 或 500/50） | 同上 | Recall@1 / R@3 / R@5 / MRR@10 | 0.8214 / 0.9286 / 0.9643 / 0.8899 |
+| 学习状态识别（`rule` 模式） | 120 条标注，四类各 30 条 | Accuracy / Macro-F1 | 0.5000 / 0.4766 |
+| 追问改写对检索的影响 | 8 条多轮追问 | Top-5 命中率 | **0.2500 → 1.0000** |
+| 多轮策略编排 | 4 个场景共 12 轮 | 策略 / 检索宽度 / 主题锚定 | 12/12 / 12/12 / 8/8 |
+
+### 检索评测
+
+固定 12 篇原创知识文档、28 道带「来源文件 + 关键词」标注的题目，最大检索 10 条；相关判定为命中同一来源且片段包含关键词。
+
+| chunk_size / overlap | 片段数 | Recall@1 | Recall@3 | Recall@5 | MRR@10 |
+|---|---|---|---|---|---|
+| 200 / 50 | 18 | 0.8929 | 0.9643 | 1.0000 | 0.9315 |
+| 350 / 50 | 12 | 0.8214 | 0.9286 | 0.9643 | 0.8899 |
+| 500 / 50 | 12 | 0.8214 | 0.9286 | 0.9643 | 0.8899 |
+
+阈值扫描（chunk=350/50）：
+
+| score_threshold | Hit@5 | 覆盖率 |
+|---|---|---|
+| 0.00 | 0.9643 | 1.0000 |
+| 0.10 | 0.9643 | 1.0000 |
+| 0.20 | 0.7857 | 0.8214 |
+| 0.30 | 0.2857 | 0.2857 |
+| 0.35 | 0.1429 | 0.1429 |
+
+> 注意：该表使用离线哈希向量的打分分布，阈值与具体 embedding 模型强相关，0.35 这一默认阈值是为真实语义向量准备的，不能直接套用到哈希向量结果上。
+
+### 学习状态识别评测
+
+规则分析器在 120 条人工构造话术上的混淆矩阵（行=真实，列=预测，顺序为 confused / frustrated / curious / neutral）：
+
+| 真实 \ 预测 | confused | frustrated | curious | neutral | 召回率 |
+|---|---|---|---|---|---|
+| confused | 8 | 0 | 0 | 22 | 0.2667 |
+| frustrated | 0 | 18 | 0 | 12 | 0.6000 |
+| curious | 0 | 0 | 4 | 26 | 0.1333 |
+| neutral | 0 | 0 | 0 | 30 | 1.0000 |
+
+Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 崩溃」这类显式线索有较高精确率，但对隐含表达（「脑子转不过来」「能再讲一遍吗」「想了解一下原理」）覆盖不足，大量样本落入 neutral。这正说明需要 `hybrid` 复核或训练分类器来补齐。
+
+### 追问改写与多轮策略消融
+
+| 场景 | 对话 | 期望策略 | 实际策略 | 实际 k |
+|---|---|---|---|---|
+| A 连续困惑与主题锚定 | 正常提问 → 还是没懂 → 我还是没听懂 | normal / clarify / step_by_step | 全匹配 | 5 / 7 / 7 |
+| B 挫败后继续困惑 | 正常提问 → 崩溃学不会 → 没看懂 | normal / encourage / step_by_step | 全匹配 | 5 / 7 / 7 |
+| C 好奇连续追问 | 正常提问 → 详细讲讲原理 → 再讲讲原理和推导 | normal / deepen / deepen | 全匹配 | 5 / 5 / 5 |
+| D 好奇后转为困惑 | 正常提问 → 详细讲讲原理 → 没懂 | normal / deepen / clarify | 全匹配 | 5 / 5 / 7 |
+
+追问改写消融中，原始追问直接检索的 Hit@5 仅为 0.2500（8 条中 2 条命中），拼接上一轮主题后提升至 1.0000；多轮场景的主题锚定全部通过。
+
+### 复现命令
+
+```bash
+python evals/run_state_eval.py
+python evals/run_retrieval_eval.py                  # 离线哈希向量
+python evals/run_retrieval_eval.py --embedder api   # 使用 .env 中的真实 embedding
+python evals/run_ablation_eval.py
+```
+
+### 局限与待补充
+
+- 语料和标注集（28 题 / 120 条 / 8 条追问）均为小型自建数据，且状态标签由单人构造，结论只用于验证评测流程与规则基线，不代表真实线上分布。
+- 检索评测默认使用离线哈希向量，仅反映词面匹配能力；真实语义效果需用 `--embedder api` 重跑，并补充与 Milvus / DashScope 的对照。
+- 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
+- 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
+
+## 后续工作
+
+- 向量检索 + BM25 关键词检索，用 RRF 融合结果
+- 接入 rerank 模型，对 Top-K 结果二次排序
+- 尝试把检索框架用于判别式任务（如方面级情感分析）中的证据检索与知识过滤
+- 扫描版 PDF 接入 OCR、目录增量同步
+
+## 参考与致谢
+
+本项目的 RAG 基础架构参考了公开课程文档《RAG 知识库助手实战》中的设计说明。该文档只提供架构讲解，未包含可直接使用的源代码；本项目代码为重新实现，并在此基础上加入了学习状态识别、多轮检索改写、自适应检索和教学策略等模块。感谢原文档作者对 RAG 流程的清晰介绍。

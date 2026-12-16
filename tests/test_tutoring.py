@@ -1,0 +1,205 @@
+from app.config import Settings
+from app.learning_state import LearningStateAnalyzer
+from app.sessions import SessionRepository
+from app.tutoring import NO_HIT_TUTOR_ANSWER, TutoringService, rewrite_retrieval_query
+
+
+class FakeRag:
+    def __init__(self, hits):
+        self.hits = hits
+        self.search_calls = []
+        self.questions = []
+        self.system_prompts = []
+
+    def search(self, query, collection_name=None, k=None):
+        self.search_calls.append({"query": query, "collection_name": collection_name, "k": k})
+        return list(self.hits)[: k or len(self.hits)]
+
+    def generate(self, question, hits, system_prompt):
+        self.questions.append(question)
+        self.system_prompts.append(system_prompt)
+        return "别急，我们分步来看 [1]"
+
+
+def hit(text="RAG 是检索增强生成。", score=0.8, idx=0):
+    return {
+        "text": text,
+        "source": "rag.pdf",
+        "doc_id": "doc1",
+        "page": 2,
+        "chunk_index": idx,
+        "score": score,
+    }
+
+
+def make_tutor(tmp_path, hits):
+    settings = Settings(
+        session_dir=tmp_path / "sessions",
+        learner_state_mode="rule",
+        collection_name="test_col",
+        top_k=5,
+        confusion_k_boost=2,
+        score_threshold=0.35,
+    )
+    retriever = FakeRag(hits)
+    tutor = TutoringService(retriever, LearningStateAnalyzer(settings), SessionRepository(settings), settings)
+    return tutor, retriever, settings
+
+
+def test_chat_returns_state_sources_and_persists_turn(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    reply = tutor.chat("什么是 RAG？")
+
+    assert reply["session_id"]
+    assert reply["answer"].startswith("别急")
+    assert reply["sources"][0]["source"] == "rag.pdf"
+    assert reply["confidence"] == 0.8
+    assert reply["learner_state"]["label"] == "neutral"
+    assert reply["used_k"] == 5
+    assert reply["retrieval_query"] == "什么是 RAG？"
+    assert reply["turn_index"] == 1
+
+    session = tutor.sessions.get(reply["session_id"])
+    assert len(session["turns"]) == 1
+    assert session["turns"][0]["user"] == "什么是 RAG？"
+    assert session["turns"][0]["strategy"] == "normal"
+    assert session["turns"][0]["state"]["label"] == "neutral"
+
+
+def test_confused_turn_boosts_retrieval_width(tmp_path):
+    tutor, retriever, settings = make_tutor(tmp_path, [hit()])
+    reply = tutor.chat("我没听懂注意力机制")
+
+    assert reply["learner_state"]["label"] == "confused"
+    assert reply["used_k"] == settings.top_k + settings.confusion_k_boost
+    assert retriever.search_calls[-1]["k"] == settings.top_k + settings.confusion_k_boost
+
+
+def test_followup_query_rewritten_with_previous_question(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    first = tutor.chat("什么是注意力机制？")
+    reply = tutor.chat("还是没懂", session_id=first["session_id"])
+
+    assert retriever.search_calls[0]["query"] == "什么是注意力机制？"
+    assert "什么是注意力机制" in reply["retrieval_query"]
+    assert "还是没懂" in reply["retrieval_query"]
+    assert retriever.search_calls[-1]["query"] == reply["retrieval_query"]
+    assert retriever.questions[-1] == "还是没懂"  # 发给大模型的仍是学生原话
+
+
+def test_second_confusion_uses_step_by_step_prompt(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    first = tutor.chat("我没听懂注意力机制")
+    second = tutor.chat("还是没听懂", session_id=first["session_id"])
+
+    assert second["learner_state"]["repeat_confusion"] == 2
+    assert second["learner_state"]["strategy"] == "step_by_step"
+    assert "小步骤" in retriever.system_prompts[-1]
+    assert "分步拆解" in retriever.system_prompts[-1]
+    assert "小步骤" not in retriever.system_prompts[0]
+
+
+def test_frustrated_turn_uses_encourage_prompt(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    reply = tutor.chat("好难啊，我快崩溃了，学不会")
+
+    assert reply["learner_state"]["strategy"] == "encourage"
+    assert "鼓励" in retriever.system_prompts[-1]
+
+
+def test_no_hits_returns_fallback_without_calling_llm(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [])
+    reply = tutor.chat("知识库里没有的内容")
+
+    assert reply["answer"] == NO_HIT_TUTOR_ANSWER
+    assert reply["confidence"] == 0.0
+    assert reply["sources"] == []
+    assert retriever.questions == []
+    # 仍然记录该轮，便于后续判断是否连续困惑
+    assert len(tutor.history(reply["session_id"])["turns"]) == 1
+
+
+def test_reset_clears_session(tmp_path):
+    tutor, _, _ = make_tutor(tmp_path, [hit()])
+    reply = tutor.chat("什么是 RAG？")
+    sid = reply["session_id"]
+
+    assert len(tutor.history(sid)["turns"]) == 1
+    assert tutor.reset(sid)["reset"] is True
+    assert tutor.history(sid)["turns"] == []
+
+
+def test_invalid_session_id_rejected(tmp_path):
+    tutor, _, _ = make_tutor(tmp_path, [hit()])
+    try:
+        tutor.chat("什么是 RAG？", session_id="../evil")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("非法 session_id 应被拒绝")
+
+
+def test_empty_message_rejected(tmp_path):
+    tutor, _, _ = make_tutor(tmp_path, [hit()])
+    try:
+        tutor.chat("   ")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("空消息应被拒绝")
+
+
+def test_rewrite_retrieval_query():
+    history = [{"user": "什么是注意力机制？"}]
+    assert rewrite_retrieval_query("还是没懂", history) == "什么是注意力机制？ 还是没懂"
+
+    long_question = "请解释多头自注意力的计算过程以及缩放点积的位置和作用"
+    assert rewrite_retrieval_query(long_question, history) == long_question
+
+    assert rewrite_retrieval_query("什么是 RAG？", []) == "什么是 RAG？"
+
+
+def test_followup_anchors_on_original_topic_not_last_confused_message():
+    """连续困惑时，检索查询应锚定原始主题，而不是上一条困惑消息（防止主题漂移）。"""
+    history = [
+        {"user": "RAG 的工作流程是什么？", "state": {"label": "neutral"}},
+        {"user": "还是没看懂，文档加载和向量化具体是做什么的？", "state": {"label": "confused"}},
+    ]
+    query = rewrite_retrieval_query("我还是没听懂，能再讲一遍吗？", history)
+    assert query == "RAG 的工作流程是什么？ 我还是没听懂，能再讲一遍吗？"
+    assert "文档加载" not in query
+
+
+def test_anchor_moves_to_new_substantive_question():
+    history = [
+        {"user": "RAG 的工作流程是什么？", "state": {"label": "neutral"}},
+        {"user": "什么是余弦相似度？", "state": {"label": "neutral"}},
+        {"user": "没看懂", "state": {"label": "confused"}},
+    ]
+    query = rewrite_retrieval_query("还是没懂", history)
+    assert query.startswith("什么是余弦相似度？")
+    assert "RAG 的工作流程" not in query
+
+
+def test_anchor_falls_back_to_first_user_message_when_all_confused():
+    history = [{"user": "我没听懂注意力机制", "state": {"label": "confused"}}]
+    query = rewrite_retrieval_query("还是没听懂", history)
+    assert query == "我没听懂注意力机制 还是没听懂"
+
+    history.append({"user": "能再讲一遍吗", "state": {"label": "confused"}})
+    query = rewrite_retrieval_query("能再讲一遍吗", history)
+    assert query == "我没听懂注意力机制 能再讲一遍吗"
+
+
+def test_three_confused_turns_keep_original_anchor(tmp_path):
+    """多轮编排下的回归测试：连续三轮困惑，第三次检索仍锚定最初问题。"""
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    first = tutor.chat("我没听懂注意力机制")
+    second = tutor.chat("还是没听懂", session_id=first["session_id"])
+    third = tutor.chat("我还是没听懂，能再讲一遍吗？", session_id=first["session_id"])
+
+    assert third["learner_state"]["strategy"] == "step_by_step"
+    assert third["retrieval_query"] == "我没听懂注意力机制 我还是没听懂，能再讲一遍吗？"
+    assert retriever.search_calls[-1]["query"] == "我没听懂注意力机制 我还是没听懂，能再讲一遍吗？"
+    # 锚点是原始问题，而不是第二轮那条“还是没听懂”
+    assert not retriever.search_calls[-1]["query"].startswith("还是没听懂")

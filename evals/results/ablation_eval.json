@@ -1,0 +1,247 @@
+{
+  "embedder": "hash",
+  "embedding_dim": 1024,
+  "chunk_size": 350,
+  "chunk_overlap": 50,
+  "followup_rewrite": {
+    "num_items": 8,
+    "raw_hit@5": 0.25,
+    "rewritten_hit@5": 1.0,
+    "details": [
+      {
+        "topic": "RAG 的工作流程是什么？",
+        "followup": "还是没懂",
+        "rewritten_query": "RAG 的工作流程是什么？ 还是没懂",
+        "raw_hit@5": false,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "余弦相似度和 L2 距离怎么区分？",
+        "followup": "没看懂",
+        "rewritten_query": "余弦相似度和 L2 距离怎么区分？ 没看懂",
+        "raw_hit@5": false,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "chunk_overlap 有什么作用？",
+        "followup": "还是没懂",
+        "rewritten_query": "chunk_overlap 有什么作用？ 还是没懂",
+        "raw_hit@5": false,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "学习状态识别有哪四类标签？",
+        "followup": "能再讲一遍吗",
+        "rewritten_query": "学习状态识别有哪四类标签？ 能再讲一遍吗",
+        "raw_hit@5": false,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "连续困惑时用什么教学策略？",
+        "followup": "我不明白",
+        "rewritten_query": "连续困惑时用什么教学策略？ 我不明白",
+        "raw_hit@5": true,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "local 后端的数据保存在哪里？",
+        "followup": "什么意思",
+        "rewritten_query": "local 后端的数据保存在哪里？ 什么意思",
+        "raw_hit@5": false,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "LangGraph 的条件边有什么作用？",
+        "followup": "没听懂",
+        "rewritten_query": "LangGraph 的条件边有什么作用？ 没听懂",
+        "raw_hit@5": true,
+        "rewritten_hit@5": true
+      },
+      {
+        "topic": "检索无命中时系统会怎么处理？",
+        "followup": "没明白",
+        "rewritten_query": "检索无命中时系统会怎么处理？ 没明白",
+        "raw_hit@5": false,
+        "rewritten_hit@5": true
+      }
+    ]
+  },
+  "strategy_scenarios": [
+    {
+      "name": "A 连续困惑与主题锚定",
+      "messages": [
+        "RAG 的工作流程是什么？",
+        "还是没懂",
+        "我还是没听懂"
+      ],
+      "expected_strategies": [
+        "normal",
+        "clarify",
+        "step_by_step"
+      ],
+      "actual_strategies": [
+        "normal",
+        "clarify",
+        "step_by_step"
+      ],
+      "strategy_matches": 3,
+      "expected_used_k": [
+        5,
+        7,
+        7
+      ],
+      "actual_used_k": [
+        5,
+        7,
+        7
+      ],
+      "used_k_matches": 3,
+      "retrieval_queries": [
+        "RAG 的工作流程是什么？",
+        "RAG 的工作流程是什么？ 还是没懂",
+        "RAG 的工作流程是什么？ 我还是没听懂"
+      ],
+      "anchor": "RAG 的工作流程",
+      "anchor_checks": [
+        true,
+        true
+      ],
+      "anchor_matches": 2,
+      "anchor_total": 2
+    },
+    {
+      "name": "B 挫败后继续困惑",
+      "messages": [
+        "什么是注意力机制？",
+        "好难啊，我快崩溃了，学不会",
+        "没看懂"
+      ],
+      "expected_strategies": [
+        "normal",
+        "encourage",
+        "step_by_step"
+      ],
+      "actual_strategies": [
+        "normal",
+        "encourage",
+        "step_by_step"
+      ],
+      "strategy_matches": 3,
+      "expected_used_k": [
+        5,
+        7,
+        7
+      ],
+      "actual_used_k": [
+        5,
+        7,
+        7
+      ],
+      "used_k_matches": 3,
+      "retrieval_queries": [
+        "什么是注意力机制？",
+        "什么是注意力机制？ 好难啊，我快崩溃了，学不会",
+        "什么是注意力机制？ 没看懂"
+      ],
+      "anchor": "注意力机制",
+      "anchor_checks": [
+        true,
+        true
+      ],
+      "anchor_matches": 2,
+      "anchor_total": 2
+    },
+    {
+      "name": "C 好奇连续追问",
+      "messages": [
+        "余弦相似度与向量维度的关系是什么？",
+        "能详细讲讲余弦相似度的原理吗",
+        "再讲讲原理和推导"
+      ],
+      "expected_strategies": [
+        "normal",
+        "deepen",
+        "deepen"
+      ],
+      "actual_strategies": [
+        "normal",
+        "deepen",
+        "deepen"
+      ],
+      "strategy_matches": 3,
+      "expected_used_k": [
+        5,
+        5,
+        5
+      ],
+      "actual_used_k": [
+        5,
+        5,
+        5
+      ],
+      "used_k_matches": 3,
+      "retrieval_queries": [
+        "余弦相似度与向量维度的关系是什么？",
+        "余弦相似度与向量维度的关系是什么？ 能详细讲讲余弦相似度的原理吗",
+        "能详细讲讲余弦相似度的原理吗 再讲讲原理和推导"
+      ],
+      "anchor": "余弦相似度",
+      "anchor_checks": [
+        true,
+        true
+      ],
+      "anchor_matches": 2,
+      "anchor_total": 2
+    },
+    {
+      "name": "D 好奇后转为困惑",
+      "messages": [
+        "Milvus 的 HNSW 索引是什么？",
+        "能详细讲讲 HNSW 索引的原理吗",
+        "没懂"
+      ],
+      "expected_strategies": [
+        "normal",
+        "deepen",
+        "clarify"
+      ],
+      "actual_strategies": [
+        "normal",
+        "deepen",
+        "clarify"
+      ],
+      "strategy_matches": 3,
+      "expected_used_k": [
+        5,
+        5,
+        7
+      ],
+      "actual_used_k": [
+        5,
+        5,
+        7
+      ],
+      "used_k_matches": 3,
+      "retrieval_queries": [
+        "Milvus 的 HNSW 索引是什么？",
+        "能详细讲讲 HNSW 索引的原理吗",
+        "能详细讲讲 HNSW 索引的原理吗 没懂"
+      ],
+      "anchor": "HNSW",
+      "anchor_checks": [
+        true,
+        true
+      ],
+      "anchor_matches": 2,
+      "anchor_total": 2
+    }
+  ],
+  "summary": {
+    "strategy_matches": 12,
+    "strategy_total": 12,
+    "used_k_matches": 12,
+    "used_k_total": 12,
+    "anchor_matches": 8,
+    "anchor_total": 8
+  }
+}

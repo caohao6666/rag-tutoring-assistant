@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>困惑感知的 RAG 答疑系统</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div>
+        <h1>困惑感知答疑</h1>
+        <p class="subtitle">RAG · 学习状态识别 · 自适应教学策略</p>
+      </div>
+
+      <div class="field">
+        <label for="collection">集合名称</label>
+        <input id="collection" type="text" value="knowledge_base" spellcheck="false" />
+      </div>
+
+      <div class="field">
+        <label for="file">上传学习资料</label>
+        <input id="file" type="file" accept=".pdf,.txt,.md,.docx,.csv,.xlsx" />
+        <p class="hint">支持 PDF / TXT / MD / DOCX / CSV / XLSX，同名文件会覆盖更新</p>
+      </div>
+
+      <button id="upload-btn" class="primary">上传并入库</button>
+      <div id="upload-status" class="status"></div>
+
+      <button id="reset-btn" class="ghost">开始新的对话</button>
+
+      <div class="sidebar-footer">
+        <button id="info-btn" class="ghost">查看集合信息</button>
+        <div id="collection-info" class="info-box hidden"></div>
+      </div>
+    </aside>
+
+    <main class="chat">
+      <header class="chat-header">
+        <div id="state-pill" class="state-pill neutral">学习状态：等待提问</div>
+        <div id="session-label" class="session-label">新会话</div>
+      </header>
+
+      <div id="messages" class="messages">
+        <div class="msg bot">你好，我是学习答疑助手。请先在左侧上传学习资料，然后向我提问。遇到不懂的地方可以直接说“没听懂”“还是不明白”，我会换一种更细致的方式给你讲。</div>
+      </div>
+
+      <form id="ask-form" class="ask">
+        <input id="question" type="text" placeholder="输入你的问题，例如：什么是 RAG？" autocomplete="off" />
+        <button type="submit" class="primary">发送</button>
+      </form>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

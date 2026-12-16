@@ -1,0 +1,21 @@
+# Web service
+flask==3.0.3
+flask-cors>=4.0,<5
+
+# Vector database / math
+pymilvus>=2.4.5,<2.6
+numpy>=1.26,<3
+
+# DashScope / Ollama via OpenAI-compatible SDK (chat + embedding)
+# 需 >=1.58：旧版 1.51 与 httpx 0.28+ 不兼容（Client.__init__ proxies 报错）
+openai>=1.58,<3
+python-dotenv==1.0.1
+
+# Document parsing
+pypdf>=7.4,<8
+docx2txt>=0.8
+pandas==2.2.3
+openpyxl==3.1.5
+
+# Tests
+pytest==8.3.3

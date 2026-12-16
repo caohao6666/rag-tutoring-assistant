@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "topic": "RAG 的工作流程是什么？",
+      "followup": "还是没懂",
+      "source": "rag_intro.md",
+      "keyword": "检索增强生成"
+    },
+    {
+      "topic": "余弦相似度和 L2 距离怎么区分？",
+      "followup": "没看懂",
+      "source": "embedding_vector.md",
+      "keyword": "L2 距离"
+    },
+    {
+      "topic": "chunk_overlap 有什么作用？",
+      "followup": "还是没懂",
+      "source": "chunking.md",
+      "keyword": "重叠"
+    },
+    {
+      "topic": "学习状态识别有哪四类标签？",
+      "followup": "能再讲一遍吗",
+      "source": "learner_state.md",
+      "keyword": "困惑、挫败、好奇和中性"
+    },
+    {
+      "topic": "连续困惑时用什么教学策略？",
+      "followup": "我不明白",
+      "source": "teaching_strategy.md",
+      "keyword": "分步拆解"
+    },
+    {
+      "topic": "local 后端的数据保存在哪里？",
+      "followup": "什么意思",
+      "source": "milvus_local.md",
+      "keyword": "data/local_store"
+    },
+    {
+      "topic": "LangGraph 的条件边有什么作用？",
+      "followup": "没听懂",
+      "source": "langgraph_basics.md",
+      "keyword": "条件边"
+    },
+    {
+      "topic": "检索无命中时系统会怎么处理？",
+      "followup": "没明白",
+      "source": "prompt_citation.md",
+      "keyword": "不调用大模型"
+    }
+  ]
+}

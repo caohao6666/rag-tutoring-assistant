@@ -1,0 +1,32 @@
+{
+  "questions": [
+    {"id": "q01", "query": "RAG 的完整流程是什么？", "source": "rag_intro.md", "keyword": "检索增强生成"},
+    {"id": "q02", "query": "RAG 如何降低大模型幻觉？", "source": "rag_intro.md", "keyword": "幻觉"},
+    {"id": "q03", "query": "离线入库阶段要做哪些事情？", "source": "rag_intro.md", "keyword": "离线阶段"},
+    {"id": "q04", "query": "递归文本切分器按什么顺序选择分隔符？", "source": "chunking.md", "keyword": "递归文本切分器"},
+    {"id": "q05", "query": "chunk_overlap 有什么作用？", "source": "chunking.md", "keyword": "重叠"},
+    {"id": "q06", "query": "默认的 chunk_size 和 chunk_overlap 是多少？", "source": "chunking.md", "keyword": "chunk_size=500"},
+    {"id": "q07", "query": "余弦相似度和 L2 距离的阈值方向有什么不同？", "source": "embedding_vector.md", "keyword": "L2 距离"},
+    {"id": "q08", "query": "HNSW 的 ef 参数会影响什么？", "source": "embedding_vector.md", "keyword": "ef 参数"},
+    {"id": "q09", "query": "更换 embedding 模型后为什么要重新写入数据？", "source": "embedding_vector.md", "keyword": "清空旧数据"},
+    {"id": "q10", "query": "local 后端的数据保存在哪里？", "source": "milvus_local.md", "keyword": "data/local_store"},
+    {"id": "q11", "query": "如何切换向量库后端？", "source": "milvus_local.md", "keyword": "VECTOR_BACKEND"},
+    {"id": "q12", "query": "集合名称有什么命名限制？", "source": "milvus_local.md", "keyword": "集合名称"},
+    {"id": "q13", "query": "同名的文档重复上传会怎样？", "source": "milvus_local.md", "keyword": "replace"},
+    {"id": "q14", "query": "回答中的方括号编号表示什么？", "source": "prompt_citation.md", "keyword": "引用来源"},
+    {"id": "q15", "query": "检索无命中时系统会怎么处理？", "source": "prompt_citation.md", "keyword": "不调用大模型"},
+    {"id": "q16", "query": "为什么短追问需要改写检索查询？", "source": "query_rewrite.md", "keyword": "缺少主题信息"},
+    {"id": "q17", "query": "连续困惑时检索主题应该锚定在哪里？", "source": "query_rewrite.md", "keyword": "锚定"},
+    {"id": "q18", "query": "学习状态识别有哪四类标签？", "source": "learner_state.md", "keyword": "困惑、挫败、好奇和中性"},
+    {"id": "q19", "query": "规则识别对哪些表达容易漏判？", "source": "learner_state.md", "keyword": "隐含表达"},
+    {"id": "q20", "query": "连续困惑时用什么教学策略？", "source": "teaching_strategy.md", "keyword": "分步拆解"},
+    {"id": "q21", "query": "挫败状态下系统如何回应？", "source": "teaching_strategy.md", "keyword": "安抚情绪"},
+    {"id": "q22", "query": "对话接口返回哪些字段？", "source": "api_flask.md", "keyword": "学习状态"},
+    {"id": "q23", "query": "会话记录保存在哪个目录？", "source": "api_flask.md", "keyword": "data/sessions"},
+    {"id": "q24", "query": "单元测试如何避免依赖外部服务？", "source": "testing_failure.md", "keyword": "fake 对象"},
+    {"id": "q25", "query": "扫描版 PDF 为什么提取不到文本？", "source": "testing_failure.md", "keyword": "扫描版 PDF"},
+    {"id": "q26", "query": "LangGraph 的条件边和检查点有什么作用？", "source": "langgraph_basics.md", "keyword": "条件边"},
+    {"id": "q27", "query": "什么是 ReAct 思路？", "source": "agent_tools.md", "keyword": "ReAct"},
+    {"id": "q28", "query": "Agent 调用工具时需要哪些保护？", "source": "agent_tools.md", "keyword": "超时"}
+  ]
+}

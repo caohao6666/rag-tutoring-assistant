@@ -1,0 +1,372 @@
+{
+  "mode": "rule",
+  "num_samples": 120,
+  "labels": [
+    "confused",
+    "frustrated",
+    "curious",
+    "neutral"
+  ],
+  "accuracy": 0.5,
+  "macro_f1": 0.47658668730650156,
+  "per_class": {
+    "confused": {
+      "precision": 1.0,
+      "recall": 0.26666666666666666,
+      "f1": 0.4210526315789474,
+      "support": 30.0
+    },
+    "frustrated": {
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.7499999999999999,
+      "support": 30.0
+    },
+    "curious": {
+      "precision": 1.0,
+      "recall": 0.13333333333333333,
+      "f1": 0.23529411764705882,
+      "support": 30.0
+    },
+    "neutral": {
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "support": 30.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      8,
+      0,
+      0,
+      22
+    ],
+    [
+      0,
+      18,
+      0,
+      12
+    ],
+    [
+      0,
+      0,
+      4,
+      26
+    ],
+    [
+      0,
+      0,
+      0,
+      30
+    ]
+  ],
+  "confusion_matrix_labels": [
+    "confused",
+    "frustrated",
+    "curious",
+    "neutral"
+  ],
+  "errors": [
+    {
+      "text": "我还是有点乱，这一步怎么来的？",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这里为什么要加一个投影层？刚才的解释我没跟上",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个和那个有什么区别？我有点混",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "能换个例子吗？还是不太明白",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这步推导怎么跳到下一步的？",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "老师，我还是没搞懂",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "不太懂，能再解释一下吗",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这块内容听得云里雾里",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "什么意思",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "第二步就卡住了",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "能再讲一遍吗",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我不知道这一步为什么要归一化",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "脑子转不过来",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我理解不了这个定义",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "等等，刚才说的是哪个变量？",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "能不能慢一点，我没跟上",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "总是把这两个概念弄混",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这一页讲得太绕了",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我感觉自己没学会",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这里每一步的依据是什么我没搞清",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "完全跟不上老师的节奏",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个结论怎么推出来的，我没看明白",
+      "label": "confused",
+      "predicted": "neutral"
+    },
+    {
+      "text": "唉，又失败了",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我真是无语了",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "烦",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "真的学不下去了",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "为什么我这么笨",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "有点烦躁",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我心态有点崩",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "作业太多了，压力好大",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我怕自己学不好",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "怎么又错了，好气",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我不想碰这个科目了",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "学了半天还是白学",
+      "label": "frustrated",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个公式的本质是什么",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "对比一下 RAG 和微调的区别",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "展开说说 LangGraph 的条件边",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "能举个例子说明向量维度的影响吗",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "可以拓展一下知识过滤的应用吗",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "再讲讲检查点机制",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "有没有延伸阅读材料",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我想知道为什么要用余弦相似度",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "为什么归一化之后还要保留向量长度？",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个算法是怎么工作的？",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "能比较一下 BM25 和向量检索吗",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "想了解 Milvus 索引的底层数据结构",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "深入一点，HNSW 的 ef 参数怎么影响召回",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "请推导 softmax 的梯度",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我想知道这个结论背后的直觉",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个方法的适用条件和局限是什么",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "原理我懂了，那么工程上怎么落地？",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "举两个例子对比一下两种切分策略",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个参数的物理意义是什么",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "能不能再把状态机的工作流程讲透彻一点",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "为什么会选择 HNSW 而不是 IVF？",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "我想从数学上理解注意力权重的计算",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "讲讲背后有哪些假设",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "这个结论能推广到其他任务吗",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "深入分析一下阈值对拒答率的影响",
+      "label": "curious",
+      "predicted": "neutral"
+    },
+    {
+      "text": "请展开讲讲引用溯源的设计动机",
+      "label": "curious",
+      "predicted": "neutral"
+    }
+  ]
+}

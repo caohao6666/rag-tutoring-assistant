@@ -1,0 +1,120 @@
+{"text": "没听懂，能再讲一遍吗？", "label": "confused"}
+{"text": "我还是有点乱，这一步怎么来的？", "label": "confused"}
+{"text": "看不明白这段推导", "label": "confused"}
+{"text": "这里为什么要加一个投影层？刚才的解释我没跟上", "label": "confused"}
+{"text": "这个和那个有什么区别？我有点混", "label": "confused"}
+{"text": "能换个例子吗？还是不太明白", "label": "confused"}
+{"text": "这步推导怎么跳到下一步的？", "label": "confused"}
+{"text": "老师，我还是没搞懂", "label": "confused"}
+{"text": "不太懂，能再解释一下吗", "label": "confused"}
+{"text": "我完全没听懂", "label": "confused"}
+{"text": "这块内容听得云里雾里", "label": "confused"}
+{"text": "什么意思", "label": "confused"}
+{"text": "还是一头雾水", "label": "confused"}
+{"text": "好像懂了又好像没懂", "label": "confused"}
+{"text": "第二步就卡住了", "label": "confused"}
+{"text": "能再讲一遍吗", "label": "confused"}
+{"text": "我不知道这一步为什么要归一化", "label": "confused"}
+{"text": "这个公式完全看不懂", "label": "confused"}
+{"text": "脑子转不过来", "label": "confused"}
+{"text": "我理解不了这个定义", "label": "confused"}
+{"text": "等等，刚才说的是哪个变量？", "label": "confused"}
+{"text": "能不能慢一点，我没跟上", "label": "confused"}
+{"text": "这个地方我糊涂了", "label": "confused"}
+{"text": "总是把这两个概念弄混", "label": "confused"}
+{"text": "还是不明白，能举个更简单的例子吗", "label": "confused"}
+{"text": "这一页讲得太绕了", "label": "confused"}
+{"text": "我感觉自己没学会", "label": "confused"}
+{"text": "这里每一步的依据是什么我没搞清", "label": "confused"}
+{"text": "完全跟不上老师的节奏", "label": "confused"}
+{"text": "这个结论怎么推出来的，我没看明白", "label": "confused"}
+{"text": "好难啊，学不会", "label": "frustrated"}
+{"text": "太难了，我快崩溃了", "label": "frustrated"}
+{"text": "烦死了，怎么还不会", "label": "frustrated"}
+{"text": "我有点焦虑，感觉要放弃", "label": "frustrated"}
+{"text": "学不会，不想学了", "label": "frustrated"}
+{"text": "头大，这题完全没思路", "label": "frustrated"}
+{"text": "心态崩了，错了好多遍", "label": "frustrated"}
+{"text": "受不了了，太难了", "label": "frustrated"}
+{"text": "麻了，怎么又报错了", "label": "frustrated"}
+{"text": "唉，又失败了", "label": "frustrated"}
+{"text": "好烦啊", "label": "frustrated"}
+{"text": "我真是无语了", "label": "frustrated"}
+{"text": "我不想学了", "label": "frustrated"}
+{"text": "急死了，还是不对", "label": "frustrated"}
+{"text": "这玩意也太难了吧", "label": "frustrated"}
+{"text": "烦", "label": "frustrated"}
+{"text": "我快崩溃了", "label": "frustrated"}
+{"text": "真的学不下去了", "label": "frustrated"}
+{"text": "为什么我这么笨", "label": "frustrated"}
+{"text": "每次都错，好难受", "label": "frustrated"}
+{"text": "有点烦躁", "label": "frustrated"}
+{"text": "我心态有点崩", "label": "frustrated"}
+{"text": "这题太难了，我放弃了", "label": "frustrated"}
+{"text": "作业太多了，压力好大", "label": "frustrated"}
+{"text": "我怕自己学不好", "label": "frustrated"}
+{"text": "怎么又错了，好气", "label": "frustrated"}
+{"text": "实在搞不定，烦死了", "label": "frustrated"}
+{"text": "我不想碰这个科目了", "label": "frustrated"}
+{"text": "学了半天还是白学", "label": "frustrated"}
+{"text": "好崩溃，完全学不会", "label": "frustrated"}
+{"text": "我想深入了解注意力机制的推导过程", "label": "curious"}
+{"text": "能详细讲讲余弦相似度的原理吗", "label": "curious"}
+{"text": "这个公式的本质是什么", "label": "curious"}
+{"text": "对比一下 RAG 和微调的区别", "label": "curious"}
+{"text": "展开说说 LangGraph 的条件边", "label": "curious"}
+{"text": "能举个例子说明向量维度的影响吗", "label": "curious"}
+{"text": "可以拓展一下知识过滤的应用吗", "label": "curious"}
+{"text": "再讲讲检查点机制", "label": "curious"}
+{"text": "有没有延伸阅读材料", "label": "curious"}
+{"text": "我想知道为什么要用余弦相似度", "label": "curious"}
+{"text": "为什么归一化之后还要保留向量长度？", "label": "curious"}
+{"text": "这个算法是怎么工作的？", "label": "curious"}
+{"text": "能比较一下 BM25 和向量检索吗", "label": "curious"}
+{"text": "想了解 Milvus 索引的底层数据结构", "label": "curious"}
+{"text": "深入一点，HNSW 的 ef 参数怎么影响召回", "label": "curious"}
+{"text": "请推导 softmax 的梯度", "label": "curious"}
+{"text": "我想知道这个结论背后的直觉", "label": "curious"}
+{"text": "这个方法的适用条件和局限是什么", "label": "curious"}
+{"text": "原理我懂了，那么工程上怎么落地？", "label": "curious"}
+{"text": "举两个例子对比一下两种切分策略", "label": "curious"}
+{"text": "详细展开说说 rerank 和 RRF 的联系与区别", "label": "curious"}
+{"text": "这个参数的物理意义是什么", "label": "curious"}
+{"text": "能不能再把状态机的工作流程讲透彻一点", "label": "curious"}
+{"text": "为什么会选择 HNSW 而不是 IVF？", "label": "curious"}
+{"text": "我想从数学上理解注意力权重的计算", "label": "curious"}
+{"text": "讲讲背后有哪些假设", "label": "curious"}
+{"text": "这个结论能推广到其他任务吗", "label": "curious"}
+{"text": "深入分析一下阈值对拒答率的影响", "label": "curious"}
+{"text": "请展开讲讲引用溯源的设计动机", "label": "curious"}
+{"text": "这两个概念的联系与区别是什么", "label": "curious"}
+{"text": "什么是 RAG？", "label": "neutral"}
+{"text": "RAG 的工作流程是什么？", "label": "neutral"}
+{"text": "怎样上传一份 PDF 文档？", "label": "neutral"}
+{"text": "知识库支持哪些文件格式？", "label": "neutral"}
+{"text": "Milvus 的集合名称有什么限制？", "label": "neutral"}
+{"text": "余弦相似度的取值范围是多少？", "label": "neutral"}
+{"text": "默认的 chunk_size 是多少？", "label": "neutral"}
+{"text": "什么是文本切分？", "label": "neutral"}
+{"text": "如何清空一个集合？", "label": "neutral"}
+{"text": "Flask 服务默认监听哪个端口？", "label": "neutral"}
+{"text": "本地后端的数据保存在哪里？", "label": "neutral"}
+{"text": "如何切换本地后端和 Milvus 后端？", "label": "neutral"}
+{"text": "环境变量 VECTOR_BACKEND 的作用是什么？", "label": "neutral"}
+{"text": "项目如何运行单元测试？", "label": "neutral"}
+{"text": "状态识别的四种标签分别叫什么？", "label": "neutral"}
+{"text": "什么情况下会触发拒答？", "label": "neutral"}
+{"text": "引用编号 [1] 表示什么？", "label": "neutral"}
+{"text": "默认使用的 embedding 模型是哪一个？", "label": "neutral"}
+{"text": "如何更换对话模型？", "label": "neutral"}
+{"text": "API 的健康检查接口是哪个？", "label": "neutral"}
+{"text": "会话数据保存在哪个目录？", "label": "neutral"}
+{"text": "如何重置一个会话？", "label": "neutral"}
+{"text": "上传同名文档时默认怎么处理？", "label": "neutral"}
+{"text": "什么是注意力机制？", "label": "neutral"}
+{"text": "Transformer 的编码器和解码器有什么区别？", "label": "neutral"}
+{"text": "如何使用 BM25 做检索？", "label": "neutral"}
+{"text": "什么是 HNSW 索引？", "label": "neutral"}
+{"text": "怎样查看集合里有多少条记录？", "label": "neutral"}
+{"text": "为什么错误回答会引用不存在的资料？", "label": "neutral"}
+{"text": "请说明本地后端的存储格式。", "label": "neutral"}
