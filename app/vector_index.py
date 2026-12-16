@@ -13,6 +13,7 @@ from pymilvus import DataType, MilvusClient
 from .config import Settings
 from .domain import Document
 from .ingestion import DocumentParser, RecursiveChunker
+from .llm_client import create_openai_client
 
 _COLLECTION_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,254}$")
 _TEXT_MAX_LENGTH = 8000
@@ -49,7 +50,7 @@ class MilvusVectorIndex:
         if self._embed_client is None:
             if not self.settings.effective_embedding_api_key:
                 raise RuntimeError("未配置 EMBEDDING_API_KEY（或 DASHSCOPE_API_KEY），请检查 .env 文件")
-            self._embed_client = OpenAI(
+            self._embed_client = create_openai_client(
                 api_key=self.settings.effective_embedding_api_key,
                 base_url=self.settings.effective_embedding_base_url,
             )

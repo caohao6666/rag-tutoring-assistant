@@ -55,9 +55,9 @@ class OpenAIEmbedder:
     def __init__(self, settings: Settings) -> None:
         if not settings.effective_embedding_api_key:
             raise ValueError("使用 --embedder api 需要配置 EMBEDDING_API_KEY 或 DASHSCOPE_API_KEY")
-        from openai import OpenAI
+        from app.llm_client import create_openai_client
 
-        self._client = OpenAI(
+        self._client = create_openai_client(
             api_key=settings.effective_embedding_api_key,
             base_url=settings.effective_embedding_base_url,
         )

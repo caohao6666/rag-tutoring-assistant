@@ -15,3 +15,6 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+
+# SemEval 原始数据（按数据使用条款不随仓库分发）
+evals/absa/data/raw/

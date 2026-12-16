@@ -8,6 +8,7 @@ from openai import OpenAI
 
 from .config import Settings
 from .domain import AnswerResult
+from .llm_client import create_openai_client
 from .vector_index import MilvusVectorIndex
 
 RAG_SYSTEM_PROMPT = """你是一个严谨的知识库问答助手。
@@ -74,7 +75,7 @@ class RagService:
         if self._llm_client is None:
             if not self.settings.effective_llm_api_key:
                 raise RuntimeError("未配置 LLM_API_KEY（或 DASHSCOPE_API_KEY），请检查 .env 文件")
-            self._llm_client = OpenAI(
+            self._llm_client = create_openai_client(
                 api_key=self.settings.effective_llm_api_key,
                 base_url=self.settings.effective_llm_base_url,
             )

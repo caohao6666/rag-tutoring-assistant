@@ -8,7 +8,8 @@
 2. **多轮检索改写与主题锚定**：短追问或含指代词的输入会拼回上一轮主题；连续困惑时锚定原始问题，避免检索查询被“还是没懂”这类元话语带偏。
 3. **自适应检索与策略生成**：困惑 / 挫败状态下扩大召回宽度，并按状态选择 `clarify` / `step_by_step` / `encourage` / `deepen` / `normal` 教学指令。
 4. **可插拔的 RAG 基础设施**：直接使用 `pymilvus` + `openai` SDK，不依赖 LangChain；本地 JSON 与 Milvus 后端可切换，支持同名文档覆盖更新、引用溯源和拒答。
-5. **可复现的工程实现**：47 个单元测试与 3 个离线评测脚本不依赖外部服务；提供 Flask REST API、命令行脚本和原生前端页面。
+5. **可复现的工程实现**：60 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
+6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，验证 BM25 参考样例检索与知识过滤对方面级情感分类的影响。
 
 ## 功能
 
@@ -36,6 +37,7 @@ rag-kb-assistant/
 │   ├── learning_state.py      # 学习困惑/情绪识别与教学策略（rule / llm / hybrid）
 │   ├── sessions.py            # 多轮会话持久化（data/sessions/*.json）
 │   ├── tutoring.py            # 困惑感知答疑编排：识别 → 改写 → 检索 → 策略生成
+│   ├── llm_client.py          # OpenAI 兼容客户端（本机模型绕过系统代理）
 │   └── api/
 │       ├── dependencies.py    # 应用工厂依赖与统一错误处理
 │       ├── knowledge.py       # /api/knowledge/* 文档、检索与问答
@@ -51,7 +53,12 @@ rag-kb-assistant/
 │   ├── metrics.py             # Recall@k、MRR、Macro-F1、混淆矩阵
 │   ├── run_retrieval_eval.py  # 检索评测与阈值扫描
 │   ├── run_state_eval.py      # 学习状态识别评测
-│   └── run_ablation_eval.py   # 追问改写与多轮策略消融
+│   ├── run_ablation_eval.py   # 追问改写与多轮策略消融
+│   └── absa/                  # RAG-ABSA：SemEval 数据、BM25 检索、知识过滤、对照评测
+│       ├── data/              # 数据说明与下载脚本（原始 XML 不入库）
+│       ├── results/           # ABSA 小样本评测结果
+│       ├── data.py / retrieval.py / prompting.py
+│       └── run_absa_eval.py
 ├── tests/                     # pytest 单元测试（不需要 Milvus 和 API Key）
 ├── docker-compose.yml         # Milvus standalone（etcd + minio + milvus）
 ├── requirements.txt
@@ -77,7 +84,7 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 Copy-Item .env.example .env      # macOS/Linux 用 cp
 # 编辑 .env，填入 DASHSCOPE_API_KEY；VECTOR_BACKEND 默认 local
 
-pytest -q                        # 应显示 51 passed，不消耗模型额度
+pytest -q                        # 应显示 60 passed，不消耗模型额度
 ```
 
 ### 方式 A：本地版（无需 Docker）
@@ -173,7 +180,8 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 引用与拒答 | 回答带 `[编号]`，返回 sources、score、confidence；无命中时不调用 LLM；生成后剔除超出实际来源范围的引用编号和尾部重复来源列表 | 让来源可追溯、拒答可检查，避免模型编造引用 |
 | 向量存储 | 默认本地 JSON，可切换 Milvus HNSW | 无 Docker 也能跑通，同时支持真实向量库 |
 | 多轮交互 | 会话持久化，状态、策略、检索改写写入 turn | 便于复现分析与后续评测 |
-| 测试与评测 | 51 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
+| 测试与评测 | 60 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
+| 本机模型服务 | 回环地址（localhost/127.0.0.1）统一绕过系统代理 | 开启 Clash 等系统代理时访问本机 Ollama 不会返回 502 |
 
 ## 评测结果
 
@@ -235,6 +243,20 @@ Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 
 
 追问改写消融中，原始追问直接检索的 Hit@5 仅为 0.2500（8 条中 2 条命中），拼接上一轮主题后提升至 1.0000；多轮场景的主题锚定全部通过。
 
+### RAG-ABSA 对照实验（小样本探索）
+
+在 SemEval-2014 Task 4 Restaurant 上验证「检索参考样例 + 知识过滤」用于方面级情感分类（ABSA）的可行性：训练集 3693 条、测试集 1134 条；测试阶段用 BM25 从训练集检索 Top-5 相似样例作为 RAG 知识，`filtered_rag` 额外做相对分数截断（0.6）与方面词一致性过滤。
+
+评测设置为固定随机种子 42 抽取 100 条测试样本，模型 `qwen2.5:7b`（本地 Ollama，temperature=0）：
+
+| 模式 | Accuracy | Macro-F1 | 说明 |
+|---|---|---|---|
+| No-RAG | **0.8100** | **0.5317** | 只输入评论与方面词 |
+| Full-RAG | 0.7700 | 0.5033 | Top-5 检索样例全部作为参考 |
+| Filtered-RAG | 0.7800 | 0.5139 | 过滤后平均保留 3.91 条 |
+
+检索侧过滤确实提升了参考样例的方面匹配率（0.6320 → 0.7954），平均丢弃 21.8% 的检索结果；但分类效果没有同步提升，100 条中仅 6 条在三种模式下预测不同，Full-RAG / Filtered-RAG 反而略低于 No-RAG。当前只能说明「BM25 检索样例不一定能帮助小模型分类」，可能原因包括参考样例标签噪声、提示词中样例位置造成干扰、neutral 类区分困难等；需要全量测试集、更多模型与更细的过滤策略后再下结论。结果文件：`evals/absa/results/absa_eval_pilot100.json`。
+
 ### 复现命令
 
 ```bash
@@ -242,6 +264,11 @@ python evals/run_state_eval.py
 python evals/run_retrieval_eval.py                  # 离线哈希向量
 python evals/run_retrieval_eval.py --embedder api   # 使用 .env 中的真实 embedding
 python evals/run_ablation_eval.py
+
+# ABSA：首次需下载 SemEval-2014 Restaurant 原始数据（不入仓库）
+python evals/absa/download_data.py --proxy http://127.0.0.1:7897
+python evals/absa/run_absa_eval.py --limit 100 --seed 42
+python evals/absa/run_absa_eval.py --limit 0        # 全量测试，需可用 LLM
 ```
 
 ### 局限与待补充
@@ -250,6 +277,7 @@ python evals/run_ablation_eval.py
 - 检索评测默认使用离线哈希向量，仅反映词面匹配能力；真实语义效果需用 `--embedder api` 重跑，并补充与 Milvus / DashScope 的对照。
 - 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
 - 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
+- ABSA 仅测试 Restaurant 小样本 100 条（positive 60 / negative 17 / neutral 23 / conflict 0），单一 `qwen2.5:7b` 模型，结论为探索性，尚不能作为最终效果结论。
 
 ## 后续工作
 
