@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from openai import OpenAI
 
 from .config import Settings
@@ -10,10 +12,53 @@ from .vector_index import MilvusVectorIndex
 
 RAG_SYSTEM_PROMPT = """你是一个严谨的知识库问答助手。
 请严格依据【参考资料】回答用户问题，并在相应句子后用 [编号] 标注引用来源（例如 [1]）。
+只能引用【参考资料】中实际存在的编号，不得引用不存在的编号，也不得编造来源。
+引用只以正文中的行内 [编号] 形式出现，不要在答案末尾另列“引用来源”“参考资料”或“参考文献”列表。
 如果参考资料不足以回答问题，请先明确说明“参考资料中未找到直接依据”，再视情况给出通用知识补充，并标明这是推测。
 回答要简洁、准确，使用中文。"""
 
 NO_RESULT_ANSWER = "知识库中没有找到与这个问题足够相关的内容。可以尝试换一种问法，或先上传相关文档。"
+
+_CITATION_RE = re.compile(r"\[(\d+)\]")
+_REFERENCE_LINE_RE = re.compile(
+    r"^(?:[-*•]\s*)?(?:\*\*)?\[(\d+)\](?:\*\*)?\s*"
+    r"(?:引用来源|参考来源|参考资料|参考文献|来源|出处)\s*[:：]"
+)
+_REFERENCE_SECTION_RE = re.compile(
+    r"^(?:[-*•]\s*)?(?:\*\*)?"
+    r"(?:引用来源|参考来源|参考资料|参考文献|来源|出处)(?:\*\*)?\s*[:：]"
+)
+
+
+def sanitize_answer_citations(answer: str, source_count: int) -> str:
+    """清理模型输出中的非法引用编号与尾部重复的来源列表。
+
+    模型偶尔会引用不存在的片段编号，或在正文后追加“引用来源：[1]”列表。
+    这里只保留 1..source_count 范围内的行内引用；超过 2 位无法对应到
+    实际片段时移除，避免前端展示与实际来源不一致。
+    """
+    lines = (answer or "").splitlines()
+    # 只移除答案末尾的引用来源区块，避免误删正文中间的正常内容
+    while lines:
+        if not lines[-1].strip():
+            lines.pop()
+            continue
+        stripped = lines[-1].strip()
+        if _REFERENCE_LINE_RE.match(stripped) or _REFERENCE_SECTION_RE.match(stripped):
+            lines.pop()
+            continue
+        break
+
+    cleaned = "\n".join(lines)
+
+    def _replace_citation(match: re.Match[str]) -> str:
+        number = int(match.group(1))
+        return match.group(0) if 1 <= number <= source_count else ""
+
+    cleaned = _CITATION_RE.sub(_replace_citation, cleaned)
+    cleaned = re.sub(r"[ \t]+([，。！？；：、,.!?;:])", r"\1", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 class RagService:
@@ -79,6 +124,7 @@ class RagService:
 
     @staticmethod
     def build_result(answer: str, hits: list[dict]) -> AnswerResult:
+        answer = sanitize_answer_citations(answer, len(hits))
         scores = [round(float(h["score"]), 4) for h in hits]
         confidence = round(min(1.0, max(0.0, sum(scores) / len(scores))), 4)
         sources = [

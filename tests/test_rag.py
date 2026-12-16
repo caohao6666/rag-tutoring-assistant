@@ -1,7 +1,7 @@
 import pytest
 
 from app.config import Settings
-from app.rag import NO_RESULT_ANSWER, RagService
+from app.rag import NO_RESULT_ANSWER, RagService, sanitize_answer_citations
 
 
 class FakeDB:
@@ -84,3 +84,26 @@ def test_empty_query_raises():
     retriever = DummyRag(FakeDB([]), Settings())
     with pytest.raises(ValueError):
         retriever.search("   ")
+
+
+def test_citation_sanitizer_removes_invalid_numbers_and_reference_list():
+    raw = "阈值是 0.35 [1]，检索宽度变为 7 [2][3]。\n\n[1] 引用来源：[1]\n[2] 引用来源：[1]"
+    cleaned = sanitize_answer_citations(raw, source_count=1)
+
+    assert "[1]" in cleaned
+    assert "[2]" not in cleaned
+    assert "[3]" not in cleaned
+    assert "引用来源" not in cleaned
+    assert cleaned.endswith("。")
+
+
+def test_citation_sanitizer_keeps_multiple_valid_sources():
+    cleaned = sanitize_answer_citations("第一点 [1]，第二点 [2]，不存在 [3]。", source_count=2)
+    assert cleaned == "第一点 [1]，第二点 [2]，不存在。"
+
+
+def test_build_result_applies_citation_sanitizer():
+    result = RagService.build_result("答案 [1][5]\n\n[1] 引用来源：[1]", [make_hit(0.9)])
+    assert "[1]" in result.answer
+    assert "[5]" not in result.answer
+    assert "引用来源" not in result.answer

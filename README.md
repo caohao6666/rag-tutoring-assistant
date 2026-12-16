@@ -77,7 +77,7 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 Copy-Item .env.example .env      # macOS/Linux 用 cp
 # 编辑 .env，填入 DASHSCOPE_API_KEY；VECTOR_BACKEND 默认 local
 
-pytest -q                        # 应显示 47 passed，不消耗模型额度
+pytest -q                        # 应显示 51 passed，不消耗模型额度
 ```
 
 ### 方式 A：本地版（无需 Docker）
@@ -170,10 +170,10 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 相似度过滤方向 | 默认 `COSINE`，按 `score >= threshold` 过滤；使用 `L2` 时自动反转为 `<=` | 避免距离/相似度方向混用 |
 | 依赖 | 只依赖 `pymilvus` + `openai` SDK，自行实现切分与检索编排 | 链路透明、减少版本冲突 |
 | 重复上传 | 按 `source` 删除旧片段后重新入库 | 避免同名文档重复召回 |
-| 引用与拒答 | 回答带 `[编号]`，返回 sources、score、confidence；无命中时不调用 LLM | 让来源可追溯、拒答可检查 |
+| 引用与拒答 | 回答带 `[编号]`，返回 sources、score、confidence；无命中时不调用 LLM；生成后剔除超出实际来源范围的引用编号和尾部重复来源列表 | 让来源可追溯、拒答可检查，避免模型编造引用 |
 | 向量存储 | 默认本地 JSON，可切换 Milvus HNSW | 无 Docker 也能跑通，同时支持真实向量库 |
 | 多轮交互 | 会话持久化，状态、策略、检索改写写入 turn | 便于复现分析与后续评测 |
-| 测试与评测 | 47 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
+| 测试与评测 | 51 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
 
 ## 评测结果
 

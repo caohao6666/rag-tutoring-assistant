@@ -10,6 +10,7 @@ class FakeRag:
         self.search_calls = []
         self.questions = []
         self.system_prompts = []
+        self.answer = "别急，我们分步来看 [1]"
 
     def search(self, query, collection_name=None, k=None):
         self.search_calls.append({"query": query, "collection_name": collection_name, "k": k})
@@ -18,7 +19,7 @@ class FakeRag:
     def generate(self, question, hits, system_prompt):
         self.questions.append(question)
         self.system_prompts.append(system_prompt)
-        return "别急，我们分步来看 [1]"
+        return self.answer
 
 
 def hit(text="RAG 是检索增强生成。", score=0.8, idx=0):
@@ -203,3 +204,13 @@ def test_three_confused_turns_keep_original_anchor(tmp_path):
     assert retriever.search_calls[-1]["query"] == "我没听懂注意力机制 我还是没听懂，能再讲一遍吗？"
     # 锚点是原始问题，而不是第二轮那条“还是没听懂”
     assert not retriever.search_calls[-1]["query"].startswith("还是没听懂")
+
+
+def test_tutoring_answer_removes_citations_outside_retrieved_sources(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    retriever.answer = "先看这里 [1]，另外参考 [2]。\n\n[1] 引用来源：[1]\n[2] 引用来源：[1]"
+    reply = tutor.chat("什么是 RAG？")
+
+    assert "[1]" in reply["answer"]
+    assert "[2]" not in reply["answer"]
+    assert "引用来源" not in reply["answer"]
