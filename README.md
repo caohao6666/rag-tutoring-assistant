@@ -196,6 +196,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 学习状态识别（`rule` 模式） | 120 条标注，四类各 30 条 | Accuracy / Macro-F1 | 0.5000 / 0.4766 |
 | 追问改写对检索的影响 | 8 条多轮追问 | Top-5 命中率 | **0.2500 → 1.0000** |
 | 多轮策略编排 | 4 个场景共 12 轮 | 策略 / 检索宽度 / 主题锚定 | 12/12 / 12/12 / 8/8 |
+| RAG-ABSA（SemEval-2014 Restaurant，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | No-RAG 0.8501 / 0.5614；Full-RAG 0.8430 / 0.5539；Filtered-RAG 0.8395 / 0.5489 |
 
 ### 检索评测
 
@@ -243,19 +244,19 @@ Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 
 
 追问改写消融中，原始追问直接检索的 Hit@5 仅为 0.2500（8 条中 2 条命中），拼接上一轮主题后提升至 1.0000；多轮场景的主题锚定全部通过。
 
-### RAG-ABSA 对照实验（小样本探索）
+### RAG-ABSA 对照实验
 
 在 SemEval-2014 Task 4 Restaurant 上验证「检索参考样例 + 知识过滤」用于方面级情感分类（ABSA）的可行性：训练集 3693 条、测试集 1134 条；测试阶段用 BM25 从训练集检索 Top-5 相似样例作为 RAG 知识，`filtered_rag` 额外做相对分数截断（0.6）与方面词一致性过滤。
 
-评测设置为固定随机种子 42 抽取 100 条测试样本，模型 `qwen2.5:7b`（本地 Ollama，temperature=0）：
+全量测试集结果（模型 `qwen2.5:7b`，本地 Ollama，temperature=0）：
 
-| 模式 | Accuracy | Macro-F1 | 说明 |
-|---|---|---|---|
-| No-RAG | **0.8100** | **0.5317** | 只输入评论与方面词 |
-| Full-RAG | 0.7700 | 0.5033 | Top-5 检索样例全部作为参考 |
-| Filtered-RAG | 0.7800 | 0.5139 | 过滤后平均保留 3.91 条 |
+| 模式 | Accuracy | Macro-F1 | positive F1 | negative F1 | neutral F1 | conflict F1 |
+|---|---|---|---|---|---|---|
+| No-RAG | **0.8501** | **0.5614** | 0.9368 | 0.8209 | 0.4881 | 0.0000 |
+| Full-RAG | 0.8430 | 0.5539 | 0.9339 | 0.8182 | 0.4636 | 0.0000 |
+| Filtered-RAG | 0.8395 | 0.5489 | 0.9314 | 0.8174 | 0.4467 | 0.0000 |
 
-检索侧过滤确实提升了参考样例的方面匹配率（0.6320 → 0.7954），平均丢弃 21.8% 的检索结果；但分类效果没有同步提升，100 条中仅 6 条在三种模式下预测不同，Full-RAG / Filtered-RAG 反而略低于 No-RAG。当前只能说明「BM25 检索样例不一定能帮助小模型分类」，可能原因包括参考样例标签噪声、提示词中样例位置造成干扰、neutral 类区分困难等；需要全量测试集、更多模型与更细的过滤策略后再下结论。结果文件：`evals/absa/results/absa_eval_pilot100.json`。
+检索侧过滤把参考样例的方面匹配率从 0.6071 提升到 0.8073，平均保留 3.73 / 5 条（保留率 74.6%），且没有出现过滤后为空的样本；但分类效果没有同步提升，Full-RAG / Filtered-RAG 的 Accuracy 和 Macro-F1 均略低于 No-RAG。1134 条测试中 53 条在三种模式下预测不同，且主要集中在 positive 类（728 条）和 neutral 类（196 条）；conflict 类仅 14 条，模型全部未预测出。当前结果说明「BM25 检索相似标注样例」并不天然带来提升，可能原因包括参考样例标签与目标上下文不一致、模型倾向模仿参考样例标签、neutral/conflict 边界困难等；后续需要更细的知识过滤（标签一致性、样例去噪）或判别式模型基线来验证。结果文件：`evals/absa/results/absa_eval_full.json`；另有 100 条抽样的探索结果 `absa_eval_pilot100.json`。
 
 ### 复现命令
 
@@ -267,8 +268,8 @@ python evals/run_ablation_eval.py
 
 # ABSA：首次需下载 SemEval-2014 Restaurant 原始数据（不入仓库）
 python evals/absa/download_data.py --proxy http://127.0.0.1:7897
-python evals/absa/run_absa_eval.py --limit 100 --seed 42
-python evals/absa/run_absa_eval.py --limit 0        # 全量测试，需可用 LLM
+python evals/absa/run_absa_eval.py --limit 100 --seed 42   # 小样本快速验证
+python evals/absa/run_absa_eval.py --limit 0               # 全量测试，需可用 LLM
 ```
 
 ### 局限与待补充
@@ -277,7 +278,7 @@ python evals/absa/run_absa_eval.py --limit 0        # 全量测试，需可用 L
 - 检索评测默认使用离线哈希向量，仅反映词面匹配能力；真实语义效果需用 `--embedder api` 重跑，并补充与 Milvus / DashScope 的对照。
 - 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
 - 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
-- ABSA 仅测试 Restaurant 小样本 100 条（positive 60 / negative 17 / neutral 23 / conflict 0），单一 `qwen2.5:7b` 模型，结论为探索性，尚不能作为最终效果结论。
+- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置，尚需更多模型与过滤策略验证。
 
 ## 后续工作
 
