@@ -9,7 +9,7 @@
 3. **自适应检索与策略生成**：困惑 / 挫败状态下扩大召回宽度，并按状态选择 `clarify` / `step_by_step` / `encourage` / `deepen` / `normal` 教学指令。
 4. **可插拔的 RAG 基础设施**：直接使用 `pymilvus` + `openai` SDK，不依赖 LangChain；本地 JSON 与 Milvus 后端可切换，支持同名文档覆盖更新、引用溯源和拒答。
 5. **可复现的工程实现**：60 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
-6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，验证 BM25 参考样例检索与知识过滤对方面级情感分类的影响。
+6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，并进一步检验去标签、提示约束、严格方面过滤等知识过滤策略对方面级情感分类的影响。
 
 ## 功能
 
@@ -56,9 +56,10 @@ rag-kb-assistant/
 │   ├── run_ablation_eval.py   # 追问改写与多轮策略消融
 │   └── absa/                  # RAG-ABSA：SemEval 数据、BM25 检索、知识过滤、对照评测
 │       ├── data/              # 数据说明与下载脚本（原始 XML 不入库）
-│       ├── results/           # ABSA 小样本评测结果
+│       ├── results/           # ABSA 全量 / 小样本 / 第二轮对照结果
 │       ├── data.py / retrieval.py / prompting.py
-│       └── run_absa_eval.py
+│       ├── run_absa_eval.py   # 第一轮：No-RAG / Full-RAG / Filtered-RAG
+│       └── run_absa_v2.py     # 第二轮：去标签 / 提示约束 / 严格方面过滤
 ├── tests/                     # pytest 单元测试（不需要 Milvus 和 API Key）
 ├── docker-compose.yml         # Milvus standalone（etcd + minio + milvus）
 ├── requirements.txt
@@ -84,7 +85,7 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 Copy-Item .env.example .env      # macOS/Linux 用 cp
 # 编辑 .env，填入 DASHSCOPE_API_KEY；VECTOR_BACKEND 默认 local
 
-pytest -q                        # 应显示 60 passed，不消耗模型额度
+pytest -q                        # 应显示 61 passed，不消耗模型额度
 ```
 
 ### 方式 A：本地版（无需 Docker）
@@ -197,6 +198,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 追问改写对检索的影响 | 8 条多轮追问 | Top-5 命中率 | **0.2500 → 1.0000** |
 | 多轮策略编排 | 4 个场景共 12 轮 | 策略 / 检索宽度 / 主题锚定 | 12/12 / 12/12 / 8/8 |
 | RAG-ABSA（SemEval-2014 Restaurant，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | No-RAG 0.8501 / 0.5614；Full-RAG 0.8430 / 0.5539；Filtered-RAG 0.8395 / 0.5489 |
+| RAG-ABSA 第二轮（3 个 seed 各 100 条） | 300 条抽样测试样例 | Accuracy / Macro-F1 | No-RAG 0.8400 / 0.5469；Filtered-RAG 0.8133 / 0.5192；去标签 0.8433 / 0.5500；严格方面去标签 0.8467 / 0.5575 |
 
 ### 检索评测
 
@@ -258,6 +260,22 @@ Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 
 
 检索侧过滤把参考样例的方面匹配率从 0.6071 提升到 0.8073，平均保留 3.73 / 5 条（保留率 74.6%），且没有出现过滤后为空的样本；但分类效果没有同步提升，Full-RAG / Filtered-RAG 的 Accuracy 和 Macro-F1 均略低于 No-RAG。1134 条测试中 53 条在三种模式下预测不同，且主要集中在 positive 类（728 条）和 neutral 类（196 条）；conflict 类仅 14 条，模型全部未预测出。当前结果说明「BM25 检索相似标注样例」并不天然带来提升，可能原因包括参考样例标签与目标上下文不一致、模型倾向模仿参考样例标签、neutral/conflict 边界困难等；后续需要更细的知识过滤（标签一致性、样例去噪）或判别式模型基线来验证。结果文件：`evals/absa/results/absa_eval_full.json`；另有 100 条抽样的探索结果 `absa_eval_pilot100.json`。
 
+#### 第二轮：参考样例标签噪音与过滤策略
+
+为定位「过滤后仍未提升」的原因，我们进一步做了离线诊断：在过滤后的参考样例中，多数样例的方面词虽然与目标一致，但其情感标签并不等于目标样例标签（对参考标签做多数投票，整体正确率约 63%，negative 只有约 34%、neutral 约 24%）。也就是说，带标签的相似样例会把「标签先验」带入提示，模型可能模仿了错误的参考标签。
+
+为此在 `run_absa_v2.py` 中加入四类对照（模型同为 `qwen2.5:7b`，temperature=0）：`filtered_guard`（保留标签但加强「忽略参考标签」的系统提示）、`filtered_unlabeled`（过滤后隐藏参考标签）、`filtered_top3_unlabeled`（只保留前 3 条且隐藏标签）、`strict_aspect_unlabeled`（只保留方面词精确一致的样例且隐藏标签）。由于单次 100 条抽样波动较大，第二轮使用 seed=42 / 7 / 123 三个独立随机抽样的 100 条子集，共 300 次预测取平均：
+
+| 模式 | Accuracy | Macro-F1 | 说明 |
+|---|---|---|---|
+| No-RAG | 0.8400 | 0.5469 | 不使用参考样例 |
+| Filtered-RAG（带标签） | 0.8133 | 0.5192 | 比 No-RAG 低约 2.7 个点 |
+| Filtered + guard（带标签+强提示） | 0.8300 | 0.5224 | 部分恢复，仍略低 |
+| Filtered + unlabeled（去标签） | 0.8433 | 0.5500 | 与 No-RAG 基本持平 |
+| Strict-aspect + unlabeled（严格方面+去标签） | **0.8467** | **0.5575** | 与 No-RAG 持平略高，差异约 1–2 条样本，不显著 |
+
+结论：① 带标签的过滤参考样例稳定地略微拉低效果；② 隐藏标签或加强提示可以消除这部分负作用，但并没有稳定超过 No-RAG；③ 在 7B 模型 + 情感标签参考样例这一设置下，检索主要提供的是「相似样例的标签先验」，而不是模型自身缺少的新知识，因此知识过滤只能「止损」，难以带来正收益。若要让 RAG 在该任务上真正增益，下一步应引入非标签知识（如方面级观点词/情感词典、解释性证据）或改用判别式基线做受控对比。结果文件：`absa_eval_v2.json`、`absa_eval_v2_seed7.json`、`absa_eval_v2_seed123.json`。
+
 ### 复现命令
 
 ```bash
@@ -268,8 +286,9 @@ python evals/run_ablation_eval.py
 
 # ABSA：首次需下载 SemEval-2014 Restaurant 原始数据（不入仓库）
 python evals/absa/download_data.py --proxy http://127.0.0.1:7897
-python evals/absa/run_absa_eval.py --limit 100 --seed 42   # 小样本快速验证
-python evals/absa/run_absa_eval.py --limit 0               # 全量测试，需可用 LLM
+python evals/absa/run_absa_eval.py --limit 100 --seed 42   # 第一轮小样本快速验证
+python evals/absa/run_absa_eval.py --limit 0               # 第一轮全量测试，需可用 LLM
+python evals/absa/run_absa_v2.py --limit 100 --seed 42     # 第二轮：去标签 / guard / 严格方面对照
 ```
 
 ### 局限与待补充
@@ -278,13 +297,13 @@ python evals/absa/run_absa_eval.py --limit 0               # 全量测试，需�
 - 检索评测默认使用离线哈希向量，仅反映词面匹配能力；真实语义效果需用 `--embedder api` 重跑，并补充与 Milvus / DashScope 的对照。
 - 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
 - 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
-- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置，尚需更多模型与过滤策略验证。
+- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且两轮实验都只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置。第二轮为 3 × 100 条抽样的探索性结果，且各模式间差异多在 1–2 条样本量级，尚需更多模型、全量测试与判别式基线（如 BERT）验证。
 
 ## 后续工作
 
 - 向量检索 + BM25 关键词检索，用 RRF 融合结果
 - 接入 rerank 模型，对 Top-K 结果二次排序
-- 尝试把检索框架用于判别式任务（如方面级情感分析）中的证据检索与知识过滤
+- 在已完成的 RAG-ABSA 对照基础上，探索非标签知识（方面级观点词/情感词典、解释性证据）与判别式基线（BERT 等）的受控对比
 - 扫描版 PDF 接入 OCR、目录增量同步
 
 ## 参考与致谢

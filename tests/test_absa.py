@@ -94,3 +94,13 @@ def test_parse_prediction():
     assert parse_prediction(" Positive\n") == "positive"
     assert parse_prediction("I think it is negative.") == "negative"
     assert parse_prediction("no idea") == "invalid"
+
+
+def test_prompt_can_hide_reference_labels_and_add_guard():
+    refs = [make_example("r", "The food is great.", "food", "positive")]
+    unlabeled = build_messages("Service is slow.", "service", refs, include_labels=False)
+    assert "Sentiment:" not in unlabeled[1]["content"]
+    assert "unlabeled" in unlabeled[0]["content"].lower()
+
+    guarded = build_messages("Service is slow.", "service", refs, guard_references=True)
+    assert "ignore any reference labels" in guarded[0]["content"].lower()
