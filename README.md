@@ -8,8 +8,9 @@
 2. **多轮检索改写与主题锚定**：短追问或含指代词的输入会拼回上一轮主题；连续困惑时锚定原始问题，避免检索查询被“还是没懂”这类元话语带偏。
 3. **自适应检索与策略生成**：困惑 / 挫败状态下扩大召回宽度，并按状态选择 `clarify` / `step_by_step` / `encourage` / `deepen` / `normal` 教学指令。
 4. **可插拔的 RAG 基础设施**：直接使用 `pymilvus` + `openai` SDK，不依赖 LangChain；本地 JSON 与 Milvus 后端可切换，支持同名文档覆盖更新、引用溯源和拒答。
-5. **可复现的工程实现**：60 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
+5. **可复现的工程实现**：62 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
 6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，并进一步检验去标签、提示约束、严格方面过滤等知识过滤策略对方面级情感分类的影响。
+7. **判别式基线对照**：在同一数据划分上补充 TF-IDF + 逻辑回归 / 线性 SVM 基线，与 LLM 的 No-RAG / RAG 结果做受控比较。
 
 ## 功能
 
@@ -59,7 +60,8 @@ rag-kb-assistant/
 │       ├── results/           # ABSA 全量 / 小样本 / 第二轮对照结果
 │       ├── data.py / retrieval.py / prompting.py
 │       ├── run_absa_eval.py   # 第一轮：No-RAG / Full-RAG / Filtered-RAG
-│       └── run_absa_v2.py     # 第二轮：去标签 / 提示约束 / 严格方面过滤
+│       ├── run_absa_v2.py     # 第二轮：去标签 / 提示约束 / 严格方面过滤
+│       └── run_baselines.py   # 判别式基线：TF-IDF + LR / LinearSVC
 ├── tests/                     # pytest 单元测试（不需要 Milvus 和 API Key）
 ├── docker-compose.yml         # Milvus standalone（etcd + minio + milvus）
 ├── requirements.txt
@@ -85,7 +87,7 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 Copy-Item .env.example .env      # macOS/Linux 用 cp
 # 编辑 .env，填入 DASHSCOPE_API_KEY；VECTOR_BACKEND 默认 local
 
-pytest -q                        # 应显示 61 passed，不消耗模型额度
+pytest -q                        # 应显示 62 passed，不消耗模型额度
 ```
 
 ### 方式 A：本地版（无需 Docker）
@@ -199,6 +201,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 多轮策略编排 | 4 个场景共 12 轮 | 策略 / 检索宽度 / 主题锚定 | 12/12 / 12/12 / 8/8 |
 | RAG-ABSA（SemEval-2014 Restaurant，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | No-RAG 0.8501 / 0.5614；Full-RAG 0.8430 / 0.5539；Filtered-RAG 0.8395 / 0.5489 |
 | RAG-ABSA 第二轮（3 个 seed 各 100 条） | 300 条抽样测试样例 | Accuracy / Macro-F1 | No-RAG 0.8400 / 0.5469；Filtered-RAG 0.8133 / 0.5192；去标签 0.8433 / 0.5500；严格方面去标签 0.8467 / 0.5575 |
+| ABSA 判别式基线（TF-IDF + LR/SVM，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | 最佳 Accuracy 0.7257 / 0.4248（word+char LR）；最佳 Macro-F1 0.7028 / 0.5194（balanced LR） |
 
 ### 检索评测
 
@@ -276,6 +279,23 @@ Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 
 
 结论：① 带标签的过滤参考样例稳定地略微拉低效果；② 隐藏标签或加强提示可以消除这部分负作用，但并没有稳定超过 No-RAG；③ 在 7B 模型 + 情感标签参考样例这一设置下，检索主要提供的是「相似样例的标签先验」，而不是模型自身缺少的新知识，因此知识过滤只能「止损」，难以带来正收益。若要让 RAG 在该任务上真正增益，下一步应引入非标签知识（如方面级观点词/情感词典、解释性证据）或改用判别式基线做受控对比。结果文件：`absa_eval_v2.json`、`absa_eval_v2_seed7.json`、`absa_eval_v2_seed123.json`。
 
+#### 判别式基线对比
+
+为判断 LLM 的优势是否来自任务本身较简单，补充 TF-IDF + 逻辑回归 / 线性 SVM 基线，训练/测试划分与 LLM 实验完全一致（3693 / 1134）。特征为「评论文本 + 方面词重复两次」的词级 TF-IDF（1–2 gram，`min_df=2`，`sublinear_tf=True`，`max_features=30000`），部分变体加入 char_wb 3–5 gram 或 `class_weight="balanced"`；所有分类器固定 `random_state=42`。
+
+| 模型 | Accuracy | Macro-F1 | positive F1 | negative F1 | neutral F1 | conflict F1 |
+|---|---|---|---|---|---|---|
+| TF-IDF + LR | 0.7213 | 0.4149 | 0.8343 | 0.5419 | 0.2835 | 0.0000 |
+| TF-IDF + LR（balanced） | 0.7028 | **0.5194** | 0.8292 | 0.5612 | 0.3842 | **0.3030** |
+| TF-IDF word+char + LR | **0.7257** | 0.4248 | 0.8418 | 0.5851 | 0.2721 | 0.0000 |
+| TF-IDF word+char + LR（balanced） | 0.7028 | 0.4782 | 0.8337 | 0.5791 | 0.3333 | 0.1667 |
+| TF-IDF + LinearSVC（balanced） | 0.7205 | 0.4988 | 0.8449 | 0.5608 | 0.3671 | 0.2222 |
+| LLM No-RAG（`qwen2.5:7b`） | **0.8501** | **0.5614** | **0.9368** | **0.8209** | **0.4881** | 0.0000 |
+
+- 最佳判别式 Accuracy 为 0.7257，低于 LLM No-RAG 的 0.8501（约 12.4 个百分点）；最佳判别式 Macro-F1 为 0.5194，也低于 LLM 的 0.5614（约 4.2 个百分点）。
+- balanced 权重能显著提升少数类（尤其 conflict）F1，但以牺牲 Accuracy 为代价；LLM 在 positive / negative / neutral 三类上均更高，但在 conflict 上仍为 0。
+- 这说明 LLM 的 No-RAG 优势并非任务过于简单，RAG 目前还没有在这套设置下超过同模型 No-RAG 与经典判别式基线。当前环境未安装 PyTorch / transformers，也未做 BERT 微调，后续可补作更强的判别式上界。结果文件：`evals/absa/results/absa_baselines.json`。
+
 ### 复现命令
 
 ```bash
@@ -289,6 +309,7 @@ python evals/absa/download_data.py --proxy http://127.0.0.1:7897
 python evals/absa/run_absa_eval.py --limit 100 --seed 42   # 第一轮小样本快速验证
 python evals/absa/run_absa_eval.py --limit 0               # 第一轮全量测试，需可用 LLM
 python evals/absa/run_absa_v2.py --limit 100 --seed 42     # 第二轮：去标签 / guard / 严格方面对照
+python evals/absa/run_baselines.py                         # TF-IDF + LR / SVM 判别式基线
 ```
 
 ### 局限与待补充
@@ -297,13 +318,14 @@ python evals/absa/run_absa_v2.py --limit 100 --seed 42     # 第二轮：去标�
 - 检索评测默认使用离线哈希向量，仅反映词面匹配能力；真实语义效果需用 `--embedder api` 重跑，并补充与 Milvus / DashScope 的对照。
 - 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
 - 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
-- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且两轮实验都只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置。第二轮为 3 × 100 条抽样的探索性结果，且各模式间差异多在 1–2 条样本量级，尚需更多模型、全量测试与判别式基线（如 BERT）验证。
+- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且两轮 LLM 实验都只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置。第二轮为 3 × 100 条抽样的探索性结果，且各模式间差异多在 1–2 条样本量级，尚需更多模型与全量测试验证。
+- 判别式基线目前只覆盖 TF-IDF + 逻辑回归 / 线性 SVM，未包含 BERT 微调；当前开发环境没有 PyTorch / transformers 与 GPU，BERT 基线留待后续补充。
 
 ## 后续工作
 
 - 向量检索 + BM25 关键词检索，用 RRF 融合结果
 - 接入 rerank 模型，对 Top-K 结果二次排序
-- 在已完成的 RAG-ABSA 对照基础上，探索非标签知识（方面级观点词/情感词典、解释性证据）与判别式基线（BERT 等）的受控对比
+- 在已完成的 RAG-ABSA 对照与 TF-IDF 基线基础上，补充 BERT 微调基线并探索非标签知识（方面级观点词/情感词典、解释性证据）的受控对比
 - 扫描版 PDF 接入 OCR、目录增量同步
 
 ## 参考与致谢

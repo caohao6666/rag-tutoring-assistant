@@ -96,6 +96,31 @@ def test_parse_prediction():
     assert parse_prediction("no idea") == "invalid"
 
 
+def test_baseline_feature_text_and_tiny_fit():
+    from evals.absa.run_baselines import build_baseline, feature_text
+
+    assert feature_text(make_example("1", "The food is great.", "food", "positive")).endswith(
+        "food food"
+    )
+    examples = [
+        make_example("p1", "Great food and great service.", "food", "positive"),
+        make_example("p2", "Great food and great service.", "service", "positive"),
+        make_example("n1", "Bad food and bad service.", "food", "negative"),
+        make_example("n2", "Bad food and bad service.", "service", "negative"),
+        make_example("u1", "Okay food and okay service.", "food", "neutral"),
+        make_example("u2", "Okay food and okay service.", "service", "neutral"),
+        make_example("c1", "Great but bad food service.", "food", "conflict"),
+        make_example("c2", "Great but bad food service.", "service", "conflict"),
+    ]
+    model = build_baseline("tfidf_lr")
+    model.fit(
+        [feature_text(item) for item in examples],
+        [item.label for item in examples],
+    )
+    predictions = model.predict([feature_text(item) for item in examples[:2]])
+    assert len(predictions) == 2
+
+
 def test_prompt_can_hide_reference_labels_and_add_guard():
     refs = [make_example("r", "The food is great.", "food", "positive")]
     unlabeled = build_messages("Service is slow.", "service", refs, include_labels=False)
