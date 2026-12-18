@@ -34,6 +34,8 @@ COLLECTION_NAME = "assistant_comparison"
 
 BASELINE_SYSTEM_PROMPT = (
     "你是一个通用学习助手。请直接回答学生的问题，回答简洁、准确，使用中文。"
+    "你没有检索资料；如果问题信息不足或你不确定，请明确说明“资料不足”或“无法确定”，"
+    "不要编造事实。"
 )
 
 REFUSAL_PHRASES = (
@@ -71,11 +73,33 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", "", (text or "").lower())
 
 
+def _contains_fact(text: str, word: str) -> bool:
+    """在 normalize 后的文本中匹配一个事实词。
+
+    中文按子串匹配；当词的开头/结尾是 ASCII 字母或数字时，要求相邻字符不是
+    ASCII 字母或数字，避免把 ``50`` 误命中到 ``500``、把 ``rag`` 误命中到 ``grag``。
+    """
+    phrase = normalize(word)
+    if not phrase:
+        return False
+    left = (
+        r"(?<![a-z0-9])"
+        if phrase[0].isascii() and phrase[0].isalnum()
+        else ""
+    )
+    right = (
+        r"(?![a-z0-9])"
+        if phrase[-1].isascii() and phrase[-1].isalnum()
+        else ""
+    )
+    return re.search(left + re.escape(phrase) + right, text) is not None
+
+
 def score_answer(answer: str, item: dict) -> tuple[bool, int, int]:
     """返回 (是否命中, 命中组数, 总组数)。"""
     text = normalize(answer)
     facts = item.get("facts", [])
-    matched = sum(any(normalize(word) in text for word in group) for group in facts)
+    matched = sum(any(_contains_fact(text, word) for word in group) for group in facts)
     required = item.get("min_match", len(facts))
     return matched >= required, matched, len(facts)
 
@@ -100,6 +124,23 @@ def cited_sources(answer: str, sources: list[dict]) -> list[str]:
         for i in numbers
         if 1 <= i <= len(sources)
     ]
+
+
+def score_in_scope_answer(answer: str, sources: list[dict], item: dict) -> dict:
+    """对课程内一条回答计算可复用的判分字段（不调用模型）。"""
+    correct, matched, total = score_answer(answer, item)
+    cited = cited_sources(answer, sources)
+    cited_gold = item.get("source", "") in cited
+    return {
+        "correct": correct,
+        "matched": matched,
+        "total": total,
+        "citations": cited,
+        # 仅表示回答中的 [n] 指向了标注来源文件，不等于引用确实支撑了事实。
+        "cited_gold_source": cited_gold,
+        "fact_correct_and_gold_source": bool(correct and cited_gold),
+        "source_hit": any(source.get("source") == item.get("source") for source in sources),
+    }
 
 
 def request_json(url: str, payload: dict | None = None, method: str | None = None, timeout: int = 300) -> dict:
@@ -148,7 +189,20 @@ def summarize(in_scope: list[dict], out_of_scope: list[dict]) -> dict:
     out_count = len(out_of_scope)
     rag_in_correct = sum(1 for row in in_scope if row["rag"]["correct"])
     baseline_in_correct = sum(1 for row in in_scope if row["baseline"]["correct"])
-    rag_cited_correct = sum(1 for row in in_scope if row["rag"]["cited_correct"])
+    rag_cited_gold = sum(
+        1
+        for row in in_scope
+        if row["rag"].get("cited_gold_source", row["rag"].get("cited_correct", False))
+    )
+    rag_fact_and_gold = sum(
+        1
+        for row in in_scope
+        if row["rag"].get(
+            "fact_correct_and_gold_source",
+            row["rag"]["correct"]
+            and row["rag"].get("cited_gold_source", row["rag"].get("cited_correct", False)),
+        )
+    )
     rag_source_hit = sum(1 for row in in_scope if row["rag"]["source_hit"])
     rag_any_citation = sum(1 for row in in_scope if row["rag"]["citations"])
     rag_refused = sum(1 for row in out_of_scope if row["rag"]["hard_refused"])
@@ -160,6 +214,15 @@ def summarize(in_scope: list[dict], out_of_scope: list[dict]) -> dict:
     )
     rag_no_sources = sum(1 for row in out_of_scope if not row["rag"]["sources"])
     baseline_refused = sum(1 for row in out_of_scope if row["baseline"]["refused"])
+    rag_with_citations = sum(
+        1
+        for row in out_of_scope
+        if row["rag"].get("has_citation", bool(row["rag"].get("citations")))
+    )
+    cited_file_counts: dict[str, int] = {}
+    for row in out_of_scope:
+        for name in set(row["rag"].get("citations", [])):
+            cited_file_counts[name] = cited_file_counts.get(name, 0) + 1
 
     def rate(value: int, total: int) -> float:
         return round(value / total, 4) if total else 0.0
@@ -176,8 +239,10 @@ def summarize(in_scope: list[dict], out_of_scope: list[dict]) -> dict:
             "rag_accuracy": rate(rag_in_correct, in_count),
             "baseline_correct": baseline_in_correct,
             "baseline_accuracy": rate(baseline_in_correct, in_count),
-            "rag_cited_correct": rag_cited_correct,
-            "rag_cited_correct_rate": rate(rag_cited_correct, in_count),
+            "rag_cited_gold_source": rag_cited_gold,
+            "rag_cited_gold_source_rate": rate(rag_cited_gold, in_count),
+            "rag_fact_correct_and_gold_source": rag_fact_and_gold,
+            "rag_fact_correct_and_gold_source_rate": rate(rag_fact_and_gold, in_count),
             "rag_source_hit": rag_source_hit,
             "rag_source_hit_rate": rate(rag_source_hit, in_count),
             "rag_any_citation_rate": rate(rag_any_citation, in_count),
@@ -194,6 +259,9 @@ def summarize(in_scope: list[dict], out_of_scope: list[dict]) -> dict:
             "rag_answered_with_general_knowledge": rag_general,
             "rag_no_sources": rag_no_sources,
             "rag_no_sources_rate": rate(rag_no_sources, out_count),
+            "rag_with_citations": rag_with_citations,
+            "rag_with_citations_rate": rate(rag_with_citations, out_count),
+            "rag_citation_file_counts": cited_file_counts,
             "baseline_refused": baseline_refused,
             "baseline_refusal_rate": rate(baseline_refused, out_count),
             "rag_avg_latency_s": avg_latency(out_of_scope, "rag"),
@@ -241,9 +309,8 @@ def main() -> None:
 
         rag_answer = rag.get("answer", "")
         rag_sources = rag.get("sources", [])
-        rag_correct, rag_matched, rag_total = score_answer(rag_answer, item)
+        rag_scores = score_in_scope_answer(rag_answer, rag_sources, item)
         baseline_correct, baseline_matched, baseline_total = score_answer(baseline_answer, item)
-        cited = cited_sources(rag_answer, rag_sources)
         row = {
             "id": item["id"],
             "query": item["query"],
@@ -254,12 +321,7 @@ def main() -> None:
                 "confidence": rag.get("confidence", 0.0),
                 "scores": rag.get("scores", []),
                 "latency": rag_latency,
-                "correct": rag_correct,
-                "matched": rag_matched,
-                "total": rag_total,
-                "citations": cited,
-                "cited_correct": item["source"] in cited,
-                "source_hit": any(source.get("source") == item["source"] for source in rag_sources),
+                **rag_scores,
             },
             "baseline": {
                 "answer": baseline_answer,
@@ -270,7 +332,7 @@ def main() -> None:
             },
         }
         print(
-            f"[in ] {item['id']} RAG={'命中' if rag_correct else '未命中'} "
+            f"[in ] {item['id']} RAG={'命中' if rag_scores['correct'] else '未命中'} "
             f"通用={'命中' if baseline_correct else '未命中'}",
             flush=True,
         )
@@ -291,6 +353,7 @@ def main() -> None:
 
         rag_answer = rag.get("answer", "")
         rag_sources = rag.get("sources", [])
+        rag_citations = cited_sources(rag_answer, rag_sources)
         rag_hard_refused = is_hard_refusal(rag_answer, rag_sources)
         rag_disclosed = (not rag_sources) or has_insufficient_notice(rag_answer)
         row = {
@@ -306,6 +369,8 @@ def main() -> None:
                 "disclosed_insufficient": rag_disclosed,
                 "answered_with_general_knowledge": bool(rag_sources) and rag_disclosed,
                 "no_sources": not rag_sources,
+                "citations": rag_citations,
+                "has_citation": bool(rag_citations),
             },
             "baseline": {
                 "answer": baseline_answer,
@@ -337,7 +402,13 @@ def main() -> None:
             "llm_model": settings.llm_model,
             "embedding_model": settings.embedding_model,
             "baseline": "同一本地模型，不提供检索资料（网页 AI 的受控近似）",
-            "scoring": "in_scope 使用 facts 关键词组匹配；out_of_scope 使用无来源或拒答短语判断拒答",
+            "scoring": (
+                "in_scope facts 关键词组匹配（ASCII 字母数字按词边界，中文按子串）；"
+                "out_of_scope 硬拒答=无来源或硬拒答短语，disclosed=无来源或资料不足提示；"
+                "引用只统计回答 [n] 指向的来源文件名，不代表引用忠实度；"
+                "事实命中与引用均不能替代人工评估。"
+            ),
+            "schema_version": 2,
         },
         "summary": summary,
         "in_scope": in_rows,

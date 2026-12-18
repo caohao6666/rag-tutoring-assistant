@@ -11,9 +11,11 @@ const infoBox = $("collection-info");
 const resetBtn = $("reset-btn");
 const statePill = $("state-pill");
 const sessionLabel = $("session-label");
+const sendBtn = $("send-btn");
 
 const SESSION_KEY = "tutor_session_id";
 let sessionId = localStorage.getItem(SESSION_KEY) || null;
+let isSending = false;
 
 const STATE_LABELS = { confused: "困惑", frustrated: "挫败", curious: "好奇", neutral: "中性" };
 
@@ -90,8 +92,7 @@ function renderAnswer(data, askedQuestion) {
       item.className = "source-item";
       const title = document.createElement("div");
       title.className = "source-title";
-      const loc = src.page ? `第 ${src.page} 页` : `片段 ${src.chunk_index}`;
-      title.textContent = `[${idx + 1}] ${src.source} · ${loc} · score=${src.score}`;
+      title.textContent = `[${idx + 1}] ${src.source} · ${sourceLocation(src)} · score=${Number(src.score || 0).toFixed(3)}`;
       const snippet = document.createElement("div");
       snippet.textContent = src.snippet || "";
       item.appendChild(title);
@@ -103,6 +104,21 @@ function renderAnswer(data, askedQuestion) {
 
   messagesEl.appendChild(el);
   messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function sourceLocation(src) {
+  const parts = [];
+  if (src.sheet) parts.push(`工作表 ${src.sheet}`);
+  if (src.row) parts.push(`第 ${src.row} 行`);
+  if (src.page) parts.push(`第 ${src.page} 页`);
+  if (!parts.length) parts.push(`片段 ${src.chunk_index ?? 0}`);
+  return parts.join(" · ");
+}
+
+function setSending(sending) {
+  isSending = sending;
+  sendBtn.disabled = sending;
+  askForm.setAttribute("aria-busy", sending ? "true" : "false");
 }
 
 async function readJson(resp) {
@@ -149,9 +165,11 @@ uploadBtn.addEventListener("click", async () => {
 // ---------- 提问 ----------
 askForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (isSending) return;
   const question = questionInput.value.trim();
   if (!question) return;
 
+  setSending(true);
   questionInput.value = "";
   addMessage("user", question);
   const pending = addMessage("bot", "正在识别学习状态、检索知识库并生成回答...");
@@ -178,11 +196,14 @@ askForm.addEventListener("submit", async (event) => {
   } catch (err) {
     pending.className = "msg error";
     pending.textContent = `出错了：${err.message}`;
+  } finally {
+    setSending(false);
   }
 });
 
 // ---------- 新会话 ----------
 resetBtn.addEventListener("click", async () => {
+  if (isSending) return;
   if (sessionId) {
     try {
       await fetch(`/api/chat/sessions/${encodeURIComponent(sessionId)}`, {
@@ -217,4 +238,42 @@ infoBtn.addEventListener("click", async () => {
   }
 });
 
+// ---------- 恢复上次会话 ----------
+async function restoreSession() {
+  if (!sessionId) return;
+  updateSessionLabel();
+  try {
+    const data = await readJson(
+      await fetch(`/api/chat/sessions/${encodeURIComponent(sessionId)}`)
+    );
+    const turns = Array.isArray(data.turns) ? data.turns : [];
+    if (!turns.length) {
+      sessionId = null;
+      localStorage.removeItem(SESSION_KEY);
+      updateSessionLabel();
+      return;
+    }
+    messagesEl.innerHTML = "";
+    turns.forEach((turn) => {
+      addMessage("user", turn.user || "");
+      renderAnswer(
+        {
+          answer: turn.answer,
+          confidence: turn.confidence,
+          learner_state: turn.state,
+          retrieval_query: turn.retrieval_query,
+          sources: turn.sources,
+        },
+        turn.user || ""
+      );
+    });
+    const last = turns[turns.length - 1];
+    updateStatePill(last.state || null);
+  } catch (err) {
+    // 后端不可用时保留欢迎页，不阻塞新对话
+    console.warn("加载历史会话失败", err);
+  }
+}
+
 updateSessionLabel();
+restoreSession();

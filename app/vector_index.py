@@ -30,7 +30,12 @@ class MilvusVectorIndex:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
-        self.parser = DocumentParser()
+        self.parser = DocumentParser(
+            max_extracted_chars=settings.max_extracted_chars,
+            max_extracted_rows=settings.max_extracted_rows,
+            max_extracted_pages=settings.max_extracted_pages,
+            max_extracted_bytes=settings.max_extracted_bytes,
+        )
         self.chunker = RecursiveChunker(
             chunk_size=settings.chunk_size,
             chunk_overlap=settings.chunk_overlap,
@@ -53,6 +58,8 @@ class MilvusVectorIndex:
             self._embed_client = create_openai_client(
                 api_key=self.settings.effective_embedding_api_key,
                 base_url=self.settings.effective_embedding_base_url,
+                timeout=self.settings.embedding_timeout_seconds,
+                max_retries=self.settings.embedding_max_retries,
             )
         return self._embed_client
 
@@ -77,6 +84,8 @@ class MilvusVectorIndex:
         schema.add_field("source", DataType.VARCHAR, max_length=512)
         schema.add_field("page", DataType.INT64)
         schema.add_field("chunk_index", DataType.INT64)
+        schema.add_field("sheet", DataType.VARCHAR, max_length=256)
+        schema.add_field("row", DataType.VARCHAR, max_length=64)
         schema.add_field("text", DataType.VARCHAR, max_length=8192)
         schema.add_field("embedding", DataType.FLOAT_VECTOR, dim=self.settings.embedding_dim)
 
@@ -100,13 +109,7 @@ class MilvusVectorIndex:
         sources: list[str] = []
         if row_count > 0:
             self.client.load_collection(name)
-            rows = self.client.query(
-                collection_name=name,
-                filter="chunk_index >= 0",
-                output_fields=["source"],
-                limit=_QUERY_LIMIT,
-            )
-            sources = sorted({r["source"] for r in rows if r.get("source")})
+            sources = self._all_sources(name, row_count)
         return {
             "collection": name,
             "row_count": row_count,
@@ -117,6 +120,27 @@ class MilvusVectorIndex:
             "chunk_size": self.settings.chunk_size,
             "chunk_overlap": self.settings.chunk_overlap,
         }
+
+    def _all_sources(self, name: str, row_count: int) -> list[str]:
+        """分页读取所有记录的 source，避免超过单次 query 的 1000 条上限。"""
+        seen: set[str] = set()
+        offset = 0
+        # 用 row_count 控制循环上限；若后端统计延迟返回少一些，也不会死循环
+        while offset < row_count:
+            rows = self.client.query(
+                collection_name=name,
+                filter="chunk_index >= 0",
+                output_fields=["source"],
+                limit=_QUERY_LIMIT,
+                offset=offset,
+            )
+            if not rows:
+                break
+            seen.update(r["source"] for r in rows if r.get("source"))
+            offset += len(rows)
+            if len(rows) < _QUERY_LIMIT:
+                break
+        return sorted(seen)
 
     def clear(self, collection_name: str | None = None) -> dict:
         name = self._validate_name(collection_name or self.settings.collection_name)
@@ -132,14 +156,19 @@ class MilvusVectorIndex:
         file_path: str | Path,
         collection_name: str | None = None,
         replace: bool = False,
+        source_name: str | None = None,
     ) -> dict:
-        """处理单个文件：加载 -> 切分 -> 向量化 -> 写入 Milvus。"""
+        """处理单个文件：加载 -> 切分 -> 向量化 -> 写入 Milvus。
+
+        source_name 用于上传临时文件场景：磁盘路径是暂存名，但索引中的来源名
+        应保持用户原始文件名（否则检索引用会暴露临时文件名）。
+        """
         path = Path(file_path)
         if not path.exists():
             raise FileNotFoundError(f"文件不存在: {path}")
 
         col = self.ensure(collection_name)
-        source = path.name
+        source = source_name or path.name
         existed = self.has_source(source, col)
         if existed and not replace:
             return {
@@ -150,37 +179,18 @@ class MilvusVectorIndex:
                 "chunks": 0,
                 "collection": col,
             }
+
+        # 先完成解析、切分和向量化，再删除旧数据；这样新文件解析/embedding 失败时
+        # 旧版本不会被误删。Milvus 的 delete + insert 不是事务：若写入阶段本身
+        # 中途失败仍可能留下不完整的新版本（Local 后端用原子替换避免此问题），
+        # 需要更强一致性时应在应用层做版本切换。
+        file_hash, chunks = self._prepare_chunks(path, source)
+        vectors = self.embed_texts([d.page_content for d in chunks])
+        if len(vectors) != len(chunks):
+            raise ValueError("Embedding 返回数量与待写入片段数量不一致")
         if existed:
             self.delete_source(source, col)
-
-        parsed_docs = self.parser.parse(path)
-        if not parsed_docs:
-            raise ValueError(
-                f"文档中没有可提取的文本: {path.name}"
-                "（可能是扫描版 PDF 需要先做 OCR，或 PDF 字体编码异常；可尝试升级 pypdf）"
-            )
-
-        file_hash = self._file_hash(path)
-        chunks: list[Document] = []
-        chunk_index = 0
-        for doc in parsed_docs:
-            for piece in self.chunker.chunk(doc.page_content):
-                chunks.append(
-                    Document(
-                        page_content=piece,
-                        metadata={
-                            "source": source,
-                            "doc_id": file_hash,
-                            "page": int(doc.metadata.get("page", 0) or 0),
-                            "chunk_index": chunk_index,
-                        },
-                    )
-                )
-                chunk_index += 1
-        if not chunks:
-            raise ValueError(f"文档切分后为空: {path.name}")
-
-        self.add_chunks(chunks, col)
+        self.add_chunks(chunks, col, vectors=vectors)
         info = self.describe(col)
         return {
             "success": True,
@@ -192,18 +202,72 @@ class MilvusVectorIndex:
             "row_count": info["row_count"],
         }
 
-    def add_chunks(self, chunks: list[Document], collection_name: str | None = None) -> int:
+    def _prepare_chunks(self, path: Path, source: str) -> tuple[str, list[Document]]:
+        """解析并切分文档，不修改任何已有索引数据。"""
+        parsed_docs = self.parser.parse(path)
+        if not parsed_docs:
+            raise ValueError(
+                f"文档中没有可提取的文本: {source}"
+                "（可能是扫描版 PDF 需要先做 OCR，或 PDF 字体编码异常；可尝试升级 pypdf）"
+            )
+
+        file_hash = self._file_hash(path)
+        chunks: list[Document] = []
+        chunk_index = 0
+        for doc in parsed_docs:
+            for piece in self.chunker.chunk(doc.page_content):
+                chunks.append(
+                    Document(
+                        page_content=piece,
+                        metadata=self._chunk_metadata(doc.metadata, source, file_hash, chunk_index),
+                    )
+                )
+                chunk_index += 1
+        if not chunks:
+            raise ValueError(f"文档切分后为空: {source}")
+        return file_hash, chunks
+
+    @staticmethod
+    def _chunk_metadata(
+        doc_metadata: dict,
+        source: str,
+        file_hash: str,
+        chunk_index: int,
+    ) -> dict:
+        metadata = {
+            "source": source,
+            "doc_id": file_hash,
+            "page": int(doc_metadata.get("page", 0) or 0),
+            "chunk_index": chunk_index,
+        }
+        if doc_metadata.get("sheet") not in (None, ""):
+            metadata["sheet"] = str(doc_metadata["sheet"])
+        if doc_metadata.get("row") not in (None, ""):
+            metadata["row"] = str(doc_metadata["row"])
+        return metadata
+
+    def add_chunks(
+        self,
+        chunks: list[Document],
+        collection_name: str | None = None,
+        vectors: list[list[float]] | None = None,
+    ) -> int:
         name = self.ensure(collection_name)
         if not chunks:
             return 0
 
-        vectors = self.embed_texts([d.page_content for d in chunks])
+        if vectors is None:
+            vectors = self.embed_texts([d.page_content for d in chunks])
+        if len(vectors) != len(chunks):
+            raise ValueError("Embedding 返回数量与待写入片段数量不一致")
         rows = [
             {
                 "doc_id": str(d.metadata.get("doc_id", "")),
-                "source": str(d.metadata.get("source", ""))[:_TEXT_MAX_LENGTH],
+                "source": str(d.metadata.get("source", ""))[:512],
                 "page": int(d.metadata.get("page", 0) or 0),
                 "chunk_index": int(d.metadata.get("chunk_index", 0) or 0),
+                "sheet": str(d.metadata.get("sheet", ""))[:256],
+                "row": str(d.metadata.get("row", ""))[:64],
                 "text": d.page_content[:_TEXT_MAX_LENGTH],
                 "embedding": vec,
             }
@@ -246,7 +310,7 @@ class MilvusVectorIndex:
             collection_name=name,
             data=[query_vector],
             limit=int(k or self.settings.top_k),
-            output_fields=["text", "source", "doc_id", "page", "chunk_index"],
+            output_fields=["text", "source", "doc_id", "page", "chunk_index", "sheet", "row"],
             search_params={
                 "metric_type": self.settings.similarity_metric,
                 "params": {"ef": 64},
@@ -262,6 +326,8 @@ class MilvusVectorIndex:
                     "doc_id": entity.get("doc_id", ""),
                     "page": int(entity.get("page", 0) or 0),
                     "chunk_index": int(entity.get("chunk_index", 0) or 0),
+                    "sheet": entity.get("sheet", ""),
+                    "row": entity.get("row", ""),
                     "score": float(hit.get("distance", 0.0) if isinstance(hit, dict) else 0.0),
                 }
             )

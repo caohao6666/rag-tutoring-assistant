@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import asdict
 
@@ -35,6 +36,42 @@ _REFERENTIAL_CUES = (
     "这个", "那个", "这里", "这步", "它", "上一步", "刚才", "还是", "那",
     "没懂", "不懂", "没听懂", "没看懂", "再讲", "什么意思",
 )
+_ANAPHORA_CUES = (
+    "这个", "那个", "这里", "这步", "这一步", "它", "上一步", "刚才", "上面", "前面", "你说的",
+)
+_FOLLOWUP_CUES = (
+    "没懂", "不懂", "没听懂", "没看懂", "不明白", "没明白", "啥意思", "什么意思",
+    "再讲", "重新讲", "换个说法", "举个例子", "详细一点", "展开讲讲", "再说一遍", "不太懂",
+)
+# 自带完整主题的短问句，如“什么是 RAG？”“Milvus 是什么？”“X 和 Y 有什么区别？”
+_SELF_CONTAINED_PATTERNS = (
+    re.compile(r"^(?:请问|请|简单|简单说)?(?:什么是|啥是|何为|解释一下|介绍一下|讲讲|说说|怎么理解)(.+)$"),
+    re.compile(
+        r"^(?:请问|请)?(.+?)(?:是什么|是啥|是什么意思|是啥意思|有何区别|有什么区别|区别是什么|"
+        r"怎么用|如何使用|有哪些|包括哪些|的原理是什么|如何工作|怎么工作)$"
+    ),
+)
+
+
+def _looks_self_contained(message: str) -> bool:
+    """判断短消息是否已经自带明确主题（而非依赖上文的省略式追问）。
+
+    这是保守的启发式：拿不准时回退到沿用锚点，不依赖额外模型调用。
+    """
+    text = message.strip().strip("？?。.!！")
+    if not text:
+        return False
+    if any(cue in text for cue in _ANAPHORA_CUES):
+        return False
+    for pattern in _SELF_CONTAINED_PATTERNS:
+        match = pattern.match(text)
+        if not match:
+            continue
+        subject = match.group(1).strip()
+        # 去掉“的/呢/吗”等尾巴后至少保留 2 个字符的主题；排除“什么意思”这种元话语
+        if len(subject) >= 2 and subject not in {"什么", "啥", "怎么", "为什么", "这个", "那个"}:
+            return True
+    return False
 
 
 def _anchor_topic(history: list[dict]) -> str | None:
@@ -64,11 +101,21 @@ def _anchor_topic(history: list[dict]) -> str | None:
 
 
 def rewrite_retrieval_query(message: str, history: list[dict]) -> str:
-    """把省略式追问补全成可检索的查询：短追问或含指代词时，拼上当前对话的锚点主题问题。"""
+    """把省略式追问补全成可检索的查询。
+
+    只有真正的指代/续问才拼当前对话的锚点主题；自带主题的短问句（如“什么是 RAG？”）
+    不应被旧主题污染。判断使用保守启发式：显式指代词或纯续问词优先，
+    其次是自带主题的问句模式，拿不准时保持旧行为沿用锚点。
+    """
     message = message.strip()
     if not history:
         return message
-    needs_context = len(message) <= 14 or any(cue in message for cue in _REFERENTIAL_CUES)
+    if any(cue in message for cue in _ANAPHORA_CUES):
+        needs_context = True
+    elif _looks_self_contained(message):
+        return message
+    else:
+        needs_context = len(message) <= 14 or any(cue in message for cue in _REFERENTIAL_CUES + _FOLLOWUP_CUES)
     if not needs_context:
         return message
 
@@ -76,6 +123,69 @@ def rewrite_retrieval_query(message: str, history: list[dict]) -> str:
     if not anchor or anchor == message or message in anchor:
         return anchor or message
     return f"{anchor} {message}"
+
+
+def _clip(text: str, limit: int) -> str:
+    text = (text or "").strip()
+    if limit <= 0 or len(text) <= limit:
+        return text
+    return text[: max(0, limit - 1)] + "…"
+
+
+def build_dialogue_messages(
+    history: list[dict],
+    max_turns: int = 3,
+    max_chars: int = 2400,
+    anchor: str | None = None,
+) -> list[dict]:
+    """把最近若干轮历史整理成 LLM messages（只用于理解上下文，不参与检索）。
+
+    - 只保留最近 max_turns 轮，并尽量包含锚点问题（如果它不在最近窗口里）。
+    - 对单条内容做截断，并保证历史部分总字符数不超过 max_chars；
+      超出时从最旧的轮次开始丢弃，最后再截断最新一轮内容。
+    """
+    if not history or max_turns <= 0 or max_chars <= 0:
+        return []
+    turns = [t for t in history if (t.get("user") or "").strip()]
+    if not turns:
+        return []
+    selected = turns[-max_turns:]
+    if anchor and not any((t.get("user") or "").strip() == anchor for t in selected):
+        for turn in reversed(turns):
+            if (turn.get("user") or "").strip() == anchor:
+                selected = [turn, *selected]
+                break
+
+    def pair_for(turn: dict) -> list[dict]:
+        user = _clip(turn.get("user") or "", 300)
+        answer = _clip(turn.get("answer") or "", 600)
+        pair: list[dict] = []
+        if user:
+            pair.append({"role": "user", "content": user})
+        if answer:
+            pair.append({"role": "assistant", "content": answer})
+        return pair
+
+    pairs = [pair for turn in selected for pair in pair_for(turn)]
+    total = sum(len(m["content"]) for m in pairs)
+    # 丢弃最旧的完整轮次（尽量保持 user/assistant 成对）
+    while total > max_chars and len(pairs) > 2:
+        removed = pairs[:2]
+        pairs = pairs[2:]
+        total -= sum(len(m["content"]) for m in removed)
+    if total > max_chars:
+        # 只有最后一轮仍超预算：先压缩 assistant，再压缩 user，始终至少保留 user 内容
+        for index in range(len(pairs) - 1, -1, -1):
+            if total <= max_chars:
+                break
+            overflow = total - max_chars
+            msg = pairs[index]
+            keep = max(0, len(msg["content"]) - overflow)
+            if msg["role"] == "user" and index == len(pairs) - 1 and keep < 1:
+                keep = 1
+            msg["content"] = _clip(msg["content"], keep) if keep < len(msg["content"]) else msg["content"]
+            total = sum(len(m["content"]) for m in pairs)
+    return pairs
 
 
 def build_tutor_prompt(state: LearnerState) -> str:
@@ -114,52 +224,71 @@ class TutoringService:
         if not message:
             raise ValueError("消息不能为空")
 
-        session = self.sessions.get_or_create(session_id)
-        history = session["turns"]
+        # 同一会话的“读取历史 -> 生成 -> 追加本轮”作为一个串行事务，
+        # 避免并发请求各自基于旧快照写回、互相覆盖对话轮次。
+        with self.sessions.transaction(session_id) as session:
+            history = session["turns"]
 
-        # 1) 识别学习状态 + 选择教学策略
-        state = self.analyzer.analyze(message, history)
+            # 1) 识别学习状态 + 选择教学策略
+            state = self.analyzer.analyze(message, history)
 
-        # 2) 追问改写检索查询；困惑/挫败时多召回几个片段
-        retrieval_query = rewrite_retrieval_query(message, history)
-        base_k = int(k or self.settings.top_k)
-        if state.label in {"confused", "frustrated"}:
-            base_k += max(0, self.settings.confusion_k_boost)
-        used_k = min(base_k, 20)
+            # 2) 追问改写检索查询；困惑/挫败时多召回几个片段
+            retrieval_query = rewrite_retrieval_query(message, history)
+            base_k = int(k or self.settings.top_k)
+            if state.label in {"confused", "frustrated"}:
+                base_k += max(0, self.settings.confusion_k_boost)
+            used_k = min(base_k, 20)
 
-        # 3) 检索 + 按策略生成回答
-        hits = self.rag.search(
-            retrieval_query,
-            collection_name=collection_name,
-            k=used_k,
-        )
-        if not hits:
-            result = AnswerResult(answer=NO_HIT_TUTOR_ANSWER, sources=[], scores=[], confidence=0.0)
-        else:
-            system_prompt = build_tutor_prompt(state)
-            answer = self.rag.generate(message, hits, system_prompt)
-            result = RagService.build_result(answer, hits)
+            # 3) 检索 + 按策略生成回答
+            hits = self.rag.search(
+                retrieval_query,
+                collection_name=collection_name,
+                k=used_k,
+            )
+            if not hits:
+                result = AnswerResult(answer=NO_HIT_TUTOR_ANSWER, sources=[], scores=[], confidence=0.0)
+            else:
+                system_prompt = build_tutor_prompt(state)
+                dialogue_history = build_dialogue_messages(
+                    history,
+                    max_turns=self.settings.dialogue_history_turns,
+                    max_chars=self.settings.dialogue_history_max_chars,
+                    anchor=_anchor_topic(history),
+                )
+                answer = self.rag.generate(
+                    message,
+                    hits,
+                    system_prompt,
+                    history=dialogue_history,
+                )
+                result = RagService.build_result(
+                    answer,
+                    hits,
+                    metric=self.settings.similarity_metric,
+                )
 
-        # 4) 记录本轮对话（含状态与策略，供后续轮次判断“连续困惑”及评测使用）
-        turn = {
-            "user": message,
-            "answer": result.answer,
-            "state": asdict(state),
-            "strategy": state.strategy,
-            "retrieval_query": retrieval_query,
-            "sources": result.sources,
-            "confidence": result.confidence,
-            "timestamp": time.time(),
-        }
-        self.sessions.append_turn(session, turn)
+            # 4) 记录本轮对话（含状态与策略，供后续轮次判断“连续困惑”及评测使用）
+            turn = {
+                "user": message,
+                "answer": result.answer,
+                "state": asdict(state),
+                "strategy": state.strategy,
+                "retrieval_query": retrieval_query,
+                "sources": result.sources,
+                "confidence": result.confidence,
+                "timestamp": time.time(),
+            }
+            self.sessions.append_turn(session, turn, assume_locked=True)
+            turn_index = len(session["turns"])
+            session_result = session["session_id"]
 
         return {
-            "session_id": session["session_id"],
+            "session_id": session_result,
             **result.to_dict(),
             "learner_state": asdict(state),
             "retrieval_query": retrieval_query,
             "used_k": used_k,
-            "turn_index": len(session["turns"]),
+            "turn_index": turn_index,
         }
 
     def history(self, session_id: str) -> dict:

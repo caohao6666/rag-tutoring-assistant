@@ -44,6 +44,23 @@ def parse_k(value) -> int | None:
     return k
 
 
+def parse_bool(value, *, default: bool) -> bool:
+    """解析 JSON/form 布尔值；拒绝含糊的真值字符串（如 "false" 被 bool() 当成 True）。"""
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"true", "1", "yes", "on"}:
+            return True
+        if normalized in {"false", "0", "no", "off"}:
+            return False
+    raise ValueError(f"无效的布尔值 {value!r}，请使用 true/false、1/0 或 yes/no")
+
+
 def safe_filename(filename: str) -> str:
     """只保留文件名本身（防路径穿越），并保留中文等非 ASCII 字符。"""
     name = Path(str(filename).replace("\\", "/")).name.strip()

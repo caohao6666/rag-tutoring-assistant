@@ -205,6 +205,8 @@ class LearningStateAnalyzer:
             self._llm_client = create_openai_client(
                 api_key=self.settings.effective_llm_api_key,
                 base_url=self.settings.effective_llm_base_url,
+                timeout=self.settings.state_llm_timeout_seconds,
+                max_retries=self.settings.state_llm_max_retries,
             )
         return self._llm_client
 

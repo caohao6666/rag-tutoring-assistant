@@ -1,5 +1,13 @@
 #!/usr/bin/env python
-"""检索评测：比较不同切分参数下的 Recall@1/3/5 与 MRR，并做相似度阈值扫描。"""
+"""检索评测：比较不同切分参数下的 Hit@k、chunk 级 Recall@k 与 MRR，并做阈值扫描。
+
+说明：
+- Hit@k 是问题级指标：前 k 个结果中至少命中一个相关 chunk 即算命中；
+- Recall@k 是标准 chunk 级指标：前 k 个结果命中的 gold chunk 数 / 该题全部
+  gold chunk 数，再对题目取平均（支持一题多个相关块）；
+- 输入只有 source+keyword，所以索引切分后所有包含该 keyword 的 chunk 都视为
+  gold；这是弱标注的检索评测，不等同于人工判断的完整相关性标注。
+"""
 
 from __future__ import annotations
 
@@ -18,11 +26,13 @@ from app.domain import Document
 from app.local_index import LocalVectorIndex
 from app.ingestion import RecursiveChunker
 from evals.embedders import HashingEmbedder, OpenAIEmbedder
-from evals.metrics import recall_at_k, reciprocal_rank
+from evals.metrics import hit_at_k, recall_at_k, reciprocal_rank
 
 EVAL_DIR = Path(__file__).resolve().parent
 DATA_DIR = EVAL_DIR / "data"
-DEFAULT_OUTPUT = EVAL_DIR / "results" / "retrieval_eval.json"
+# 保留旧 retrieval_eval.json 作为历史结果；新口径写入独立文件。
+DEFAULT_OUTPUT = EVAL_DIR / "results" / "retrieval_eval_v2.json"
+SCHEMA_VERSION = 2
 
 
 def load_json(path: Path) -> dict:
@@ -73,23 +83,29 @@ def evaluate_config(
         manager = LocalVectorIndex(settings)
         manager.embed_texts = embedder.embed
         docs = build_documents(corpus, chunk_size, chunk_overlap)
+        gold_chunks: dict[str, set[tuple[str, int]]] = {}
         for question in questions:
-            if not any(
-                doc.metadata["source"] == question["source"]
-                and question["keyword"] in doc.page_content
+            relevant = {
+                (doc.metadata["source"], doc.metadata["chunk_index"])
                 for doc in docs
-            ):
+                if doc.metadata["source"] == question["source"]
+                and question["keyword"] in doc.page_content
+            }
+            if not relevant:
                 raise ValueError(
                     f"评测题 {question['id']} 在切分后的文档中找不到包含关键词"
                     f" {question['keyword']!r} 的片段（{question['source']}）"
                 )
+            gold_chunks[question["id"]] = relevant
         manager.add_chunks(docs, settings.collection_name)
 
+        hit1: list[float] = []
+        hit3: list[float] = []
+        hit5: list[float] = []
         recall1: list[float] = []
         recall3: list[float] = []
         recall5: list[float] = []
         rr10: list[float] = []
-        hit5 = 0
         covered = 0
         for question in questions:
             results = manager.search(
@@ -98,29 +114,36 @@ def evaluate_config(
             results = [item for item in results if item["score"] >= threshold]
             if results:
                 covered += 1
+            gold = gold_chunks[question["id"]]
             flags = [
-                item["source"] == question["source"]
-                and question["keyword"] in item["text"]
+                (item["source"], int(item.get("chunk_index", 0))) in gold
                 for item in results
             ]
-            recall1.append(recall_at_k(flags, 1))
-            recall3.append(recall_at_k(flags, 3))
-            recall5.append(recall_at_k(flags, 5))
+            hit1.append(hit_at_k(flags, 1))
+            hit3.append(hit_at_k(flags, 3))
+            hit5.append(hit_at_k(flags, 5))
+            recall1.append(recall_at_k(flags, 1, len(gold)))
+            recall3.append(recall_at_k(flags, 3, len(gold)))
+            recall5.append(recall_at_k(flags, 5, len(gold)))
             rr10.append(reciprocal_rank(flags))
-            hit5 += int(recall_at_k(flags, 5))
 
     count = len(questions)
     return {
+        "schema_version": SCHEMA_VERSION,
         "chunk_size": chunk_size,
         "chunk_overlap": chunk_overlap,
         "score_threshold": threshold,
         "num_chunks": len(docs),
         "num_questions": count,
+        "num_gold_chunks": sum(len(gold) for gold in gold_chunks.values()),
+        "num_multi_gold_questions": sum(1 for gold in gold_chunks.values() if len(gold) > 1),
+        "hit@1": sum(hit1) / count,
+        "hit@3": sum(hit3) / count,
+        "hit@5": sum(hit5) / count,
         "recall@1": sum(recall1) / count,
         "recall@3": sum(recall3) / count,
         "recall@5": sum(recall5) / count,
         "mrr@10": sum(rr10) / count,
-        "hit@5": hit5 / count,
         "coverage": covered / count,
     }
 
@@ -169,10 +192,16 @@ def main() -> None:
     ]
 
     result = {
+        "schema_version": SCHEMA_VERSION,
         "embedder": args.embedder,
         "embedding_dim": embedder.dim,
         "max_k": args.max_k,
         "chunk_overlap": args.overlap,
+        "metric_semantics": (
+            "hit@k: 前k个结果至少命中一个gold chunk的题目比例；"
+            "recall@k: 前k个结果命中的gold chunk数/该题全部gold chunk数，对题目取平均；"
+            "gold chunk按source+keyword弱标注；hash为词面哈希基线，不代表生产embedding模型。"
+        ),
         "chunk_configs": configs,
         "threshold_sweep": sweep,
     }
@@ -180,10 +209,15 @@ def main() -> None:
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"embedder={args.embedder} dim={embedder.dim} questions={len(questions)}")
-    print(f"{'chunk':>5}{'overlap':>8}{'chunks':>8}{'R@1':>8}{'R@3':>8}{'R@5':>8}{'MRR@10':>8}")
+    print(
+        f"{'chunk':>5}{'overlap':>8}{'chunks':>8}"
+        f"{'H@1':>8}{'H@3':>8}{'H@5':>8}"
+        f"{'R@1':>8}{'R@3':>8}{'R@5':>8}{'MRR@10':>8}"
+    )
     for row in configs:
         print(
             f"{row['chunk_size']:>5}{row['chunk_overlap']:>8}{row['num_chunks']:>8}"
+            f"{row['hit@1']:>8.4f}{row['hit@3']:>8.4f}{row['hit@5']:>8.4f}"
             f"{row['recall@1']:>8.4f}{row['recall@3']:>8.4f}"
             f"{row['recall@5']:>8.4f}{row['mrr@10']:>8.4f}"
         )

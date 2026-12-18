@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import zipfile
 from pathlib import Path
 from typing import Callable
 
@@ -25,7 +26,17 @@ class DocumentParser:
 
     SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md", ".docx", ".csv", ".xlsx"}
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        max_extracted_chars: int = 2_000_000,
+        max_extracted_rows: int = 50_000,
+        max_extracted_pages: int = 500,
+        max_extracted_bytes: int = 20_000_000,
+    ) -> None:
+        self.max_extracted_chars = max_extracted_chars
+        self.max_extracted_rows = max_extracted_rows
+        self.max_extracted_pages = max_extracted_pages
+        self.max_extracted_bytes = max_extracted_bytes
         self._handlers: dict[str, Callable[[Path], list[Document]]] = {
             ".pdf": self._parse_pdf,
             ".txt": self._parse_text,
@@ -47,6 +58,8 @@ class DocumentParser:
             raise ValueError(
                 f"不支持的文件类型 {ext!r}，支持: {', '.join(sorted(self.SUPPORTED_EXTENSIONS))}"
             )
+        if ext in {".docx", ".xlsx"}:
+            self._check_zip_container(path)
 
         docs = self._handlers[ext](path)
         result: list[Document] = []
@@ -56,12 +69,40 @@ class DocumentParser:
                 continue
             doc.metadata.setdefault("source", path.name)
             result.append(Document(text, doc.metadata))
+        total_chars = sum(len(doc.page_content) for doc in result)
+        if total_chars > self.max_extracted_chars:
+            raise ValueError(
+                f"文档提取文本过长（{total_chars} 字符，限制 {self.max_extracted_chars} 字符）"
+            )
+        total_rows = sum(1 for doc in result if "row" in doc.metadata)
+        if total_rows > self.max_extracted_rows:
+            raise ValueError(
+                f"表格总行数超过限制（{total_rows} 行，限制 {self.max_extracted_rows} 行）"
+            )
         return result
 
+    def _check_zip_container(self, path: Path) -> None:
+        """先看压缩包内各条目的未压缩大小，拦截压缩包炸弹。"""
+        try:
+            with zipfile.ZipFile(path) as archive:
+                infos = archive.infolist()
+                total = sum(info.file_size for info in infos)
+                if len(infos) > 10_000:
+                    raise ValueError("文档内部条目过多，已拒绝解析")
+                if total > self.max_extracted_bytes:
+                    raise ValueError(
+                        f"文档解压后大小超过限制（{total} 字节，限制 {self.max_extracted_bytes} 字节）"
+                    )
+        except zipfile.BadZipFile as exc:
+            raise ValueError(f"无法解析压缩格式文档: {path.name}") from exc
+
     # ---------- 各格式解析 ----------
-    @staticmethod
-    def _parse_pdf(path: Path) -> list[Document]:
+    def _parse_pdf(self, path: Path) -> list[Document]:
         reader = PdfReader(str(path))
+        if len(reader.pages) > self.max_extracted_pages:
+            raise ValueError(
+                f"PDF 页数超过限制（{len(reader.pages)} 页，限制 {self.max_extracted_pages} 页）"
+            )
         docs: list[Document] = []
         for page_no, page in enumerate(reader.pages, start=1):
             try:
@@ -98,8 +139,7 @@ class DocumentParser:
             docs.extend(self._rows_to_docs(df, {"sheet": str(sheet_name)}))
         return docs
 
-    @staticmethod
-    def _rows_to_docs(df: pd.DataFrame, extra: dict) -> list[Document]:
+    def _rows_to_docs(self, df: pd.DataFrame, extra: dict) -> list[Document]:
         docs: list[Document] = []
         for idx, row in df.iterrows():
             parts = [
@@ -109,8 +149,14 @@ class DocumentParser:
             ]
             if not parts:
                 continue
+            if len(docs) >= self.max_extracted_rows:
+                raise ValueError(
+                    f"表格行数超过限制（超过 {self.max_extracted_rows} 行）"
+                )
             try:
-                row_no: int | str = int(idx) + 1
+                # pandas 把表格第 1 行当表头，idx=0 对应表格中的第 2 行；
+                # 这里记录“含表头在内的表格行号”，方便用户回到原文件定位。
+                row_no: int | str = int(idx) + 2
             except (TypeError, ValueError):
                 row_no = str(idx)
             docs.append(Document("；".join(parts), {**extra, "row": row_no}))

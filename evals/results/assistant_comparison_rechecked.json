@@ -1,0 +1,2617 @@
+{
+  "meta": {
+    "base_url": "http://127.0.0.1:5000",
+    "collection": "assistant_comparison",
+    "llm_model": "qwen2.5:7b",
+    "embedding_model": "bge-m3",
+    "baseline": "同一本地模型，不提供检索资料（网页 AI 的受控近似）",
+    "scoring": "对历史回答做离线重判分：in_scope facts 关键词组匹配（ASCII 字母数字按词边界，中文按子串）；out_of_scope 硬拒答=无来源或硬拒答短语，disclosed=无来源或资料不足提示；引用只统计回答 [n] 指向的来源文件名，不代表引用忠实度，也不代表事实正确；事实命中与引用均不能替代人工评估。",
+    "schema_version": 2,
+    "recompute": {
+      "answers_rerun": false,
+      "note": "仅使用修正后的关键词边界规则对历史回答重新判分，没有重新调用模型；原始结果文件保持不变。",
+      "rag_correct_flag_changed_ids": [],
+      "baseline_correct_flag_changed_ids": []
+    }
+  },
+  "summary": {
+    "in_scope": {
+      "count": 28,
+      "rag_correct": 26,
+      "rag_accuracy": 0.9286,
+      "baseline_correct": 7,
+      "baseline_accuracy": 0.25,
+      "rag_cited_gold_source": 26,
+      "rag_cited_gold_source_rate": 0.9286,
+      "rag_fact_correct_and_gold_source": 25,
+      "rag_fact_correct_and_gold_source_rate": 0.8929,
+      "rag_source_hit": 27,
+      "rag_source_hit_rate": 0.9643,
+      "rag_any_citation_rate": 1.0,
+      "baseline_citation_rate": 0.0,
+      "rag_avg_latency_s": 1.411,
+      "baseline_avg_latency_s": 1.941
+    },
+    "out_of_scope": {
+      "count": 10,
+      "rag_hard_refused": 1,
+      "rag_hard_refusal_rate": 0.1,
+      "rag_disclosed_insufficient": 10,
+      "rag_disclosed_insufficient_rate": 1.0,
+      "rag_answered_with_general_knowledge": 9,
+      "rag_no_sources": 1,
+      "rag_no_sources_rate": 0.1,
+      "rag_with_citations": 9,
+      "rag_with_citations_rate": 0.9,
+      "rag_citation_file_counts": {
+        "agent_tools.md": 1,
+        "rag_intro.md": 2,
+        "testing_failure.md": 1,
+        "prompt_citation.md": 1,
+        "langgraph_basics.md": 1,
+        "embedding_vector.md": 1,
+        "api_flask.md": 2
+      },
+      "baseline_refused": 0,
+      "baseline_refusal_rate": 0.0,
+      "rag_avg_latency_s": 2.946,
+      "baseline_avg_latency_s": 3.372
+    }
+  },
+  "in_scope": [
+    {
+      "id": "q01",
+      "query": "RAG 的完整流程是什么？",
+      "source": "rag_intro.md",
+      "rag": {
+        "answer": "RAG（Retrieval-Augmented Generation）的完整流程包括离线入库和在线问答两条链路：\n\n1. 离线阶段：进行文档解析、文本切分、向量化处理并写入向量库。\n2. 在线阶段：\n   - 对问题进行向量化；\n   - 按相似度召回候选片段；\n   - 经过阈值过滤后拼接上下文；\n   - 由大模型生成带引用的回答。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5652,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4151,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3801,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          }
+        ],
+        "confidence": 0.4535,
+        "scores": [
+          0.5652,
+          0.4151,
+          0.3801
+        ],
+        "latency": 2.81,
+        "correct": true,
+        "matched": 4,
+        "total": 4,
+        "citations": [
+          "rag_intro.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "RAG（Retrieval-Augmented Generation）的完整流程包括以下步骤：\n\n1. **检索**：根据输入问题或查询，在大规模知识库中检索相关文档。\n2. **生成**：利用预训练的语言模型，基于检索到的相关信息生成最终的回答或文本。\n3. **融合**：将检索得到的信息与生成的内容进行融合，以增强回答的质量和准确性。\n\n简而言之，RAG流程是先通过检索获取相关信息，再结合语言模型生成答案，并将两者结合起来提供给用户。",
+        "latency": 3.296,
+        "correct": false,
+        "matched": 2,
+        "total": 4
+      }
+    },
+    {
+      "id": "q02",
+      "query": "RAG 如何降低大模型幻觉？",
+      "source": "rag_intro.md",
+      "rag": {
+        "answer": "RAG 通过引入信息检索过程来降低大模型的幻觉现象 [1]。具体来说，系统首先从知识库中召回与问题相关的片段作为上下文，再将这些片段传递给生成模型以生成答案。由于生成的答案是基于实际检索到的信息而非完全由模型凭空想象而来，因此可以显著减少模型产生不准确或虚构内容的可能性。不过，RAG 的效果高度依赖于检索质量，如果召回的相关信息不足或者存在误判，则仍然可能影响最终答案的准确性。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5885,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4625,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4507,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4286,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4209,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          }
+        ],
+        "confidence": 0.4702,
+        "scores": [
+          0.5885,
+          0.4625,
+          0.4507,
+          0.4286,
+          0.4209
+        ],
+        "latency": 2.819,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "rag_intro.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "RAG（Retrieval-Augmented Generation）通过检索相关文档来辅助生成任务，从而降低大模型的幻觉。具体来说：\n\n1. **引入外部知识**：RAG 使用检索模块从外部知识库中获取相关信息，这些信息可以纠正或补充模型生成的内容。\n\n2. **验证生成内容**：通过对比模型生成的内容与检索到的相关文档的一致性，可以发现并修正不准确或虚构的信息。\n\n3. **增强上下文理解**：结合检索结果和生成内容的上下文，使模型能够更好地理解和生成符合逻辑的回答。\n\n4. **减少训练数据偏差影响**：外部知识库通常包含更广泛、更多样化的信息，有助于平衡和纠正由于训练数据偏见导致的幻觉问题。",
+        "latency": 3.398,
+        "correct": true,
+        "matched": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "q03",
+      "query": "离线入库阶段要做哪些事情？",
+      "source": "rag_intro.md",
+      "rag": {
+        "answer": "在离线入库阶段，项目主要涉及将向量存储到指定后端。具体来说：\n\n1. 选择向量存储后端：支持 local 和 milvus 两种后端。\n2. 配置环境变量 `VECTOR_BACKEND` 指定所选的后端为 `local` 或 `milvus`。\n3. 将向量和相关文本保存在 `data/local_store` 目录下的 JSON 文件中，如果选择 local 后端 [1]。\n\n这些步骤适合先跑通全流程，并且不需要使用 Docker。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4816,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4703,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4444,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4347,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4311,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          }
+        ],
+        "confidence": 0.4524,
+        "scores": [
+          0.4816,
+          0.4703,
+          0.4444,
+          0.4347,
+          0.4311
+        ],
+        "latency": 3.047,
+        "correct": false,
+        "matched": 2,
+        "total": 4,
+        "citations": [
+          "milvus_local.md"
+        ],
+        "source_hit": false,
+        "cited_gold_source": false,
+        "fact_correct_and_gold_source": false
+      },
+      "baseline": {
+        "answer": "离线入库阶段主要涉及数据的采集、清洗、转换和加载等工作。具体包括：\n\n1. 数据采集：从各种来源获取原始数据。\n2. 数据清洗：处理缺失值、异常值等，确保数据质量。\n3. 数据转换：将不同格式的数据统一到标准格式。\n4. 数据加载：将处理后的数据存储至离线仓库或数据湖中。",
+        "latency": 1.831,
+        "correct": false,
+        "matched": 1,
+        "total": 4
+      }
+    },
+    {
+      "id": "q04",
+      "query": "递归文本切分器按什么顺序选择分隔符？",
+      "source": "chunking.md",
+      "rag": {
+        "answer": "递归文本切分器按照段落、换行、句号、问号等分隔符依次尝试切分。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6792,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5478,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5229,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4978,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4718,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          }
+        ],
+        "confidence": 0.5439,
+        "scores": [
+          0.6792,
+          0.5478,
+          0.5229,
+          0.4978,
+          0.4718
+        ],
+        "latency": 1.183,
+        "correct": true,
+        "matched": 3,
+        "total": 3,
+        "citations": [
+          "chunking.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "递归文本切分器通常按照预定义的优先级顺序选择分隔符。常见的分隔符及其优先级顺序可能包括：换行符（最高优先级）、制表符、空格等。具体实现可能会有所不同，建议查阅相关文档以获取准确信息。",
+        "latency": 1.393,
+        "correct": false,
+        "matched": 1,
+        "total": 3
+      }
+    },
+    {
+      "id": "q05",
+      "query": "chunk_overlap 有什么作用？",
+      "source": "chunking.md",
+      "rag": {
+        "answer": "chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5478,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4452,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4226,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.42,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4165,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          }
+        ],
+        "confidence": 0.4504,
+        "scores": [
+          0.5478,
+          0.4452,
+          0.4226,
+          0.42,
+          0.4165
+        ],
+        "latency": 1.032,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "chunking.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "`chunk_overlap` 参数用于指定文本切片（chunks）之间的重叠量。在将长文本分割成多个片段进行处理时，设置适当的 `chunk_overlap` 可以确保相邻片段之间有足够的重叠部分，从而避免信息丢失或误解上下文。具体作用包括：\n\n- 保持句子流畅性：通过设置合理的重叠度，可以保证生成的摘要或提取的信息更加连贯。\n- 防止重要信息遗漏：对于需要完整理解原文逻辑关系的任务（如情感分析、语义理解等），适当的重叠有助于捕捉关键细节。\n\n合理选择 `chunk_overlap` 的大小取决于具体应用场景和文本内容特点。",
+        "latency": 2.978,
+        "correct": true,
+        "matched": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "q06",
+      "query": "默认的 chunk_size 和 chunk_overlap 是多少？",
+      "source": "chunking.md",
+      "rag": {
+        "answer": "默认配置是 chunk_size=500、chunk_overlap=50 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5988,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4471,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4428,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4372,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3991,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          }
+        ],
+        "confidence": 0.465,
+        "scores": [
+          0.5988,
+          0.4471,
+          0.4428,
+          0.4372,
+          0.3991
+        ],
+        "latency": 0.98,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "chunking.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "`chunk_size`和`chunk_overlap`的具体值取决于使用的工具或库，没有统一的标准。例如，在使用Langchain进行文档处理时，默认的`chunk_size`为400，`chunk_overlap`为50。请查阅具体使用的软件或库的相关文档以获取准确信息。",
+        "latency": 1.473,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q07",
+      "query": "余弦相似度和 L2 距离的阈值方向有什么不同？",
+      "source": "embedding_vector.md",
+      "rag": {
+        "answer": "余玄相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6701,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4379,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.388,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3753,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3742,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          }
+        ],
+        "confidence": 0.4491,
+        "scores": [
+          0.6701,
+          0.4379,
+          0.388,
+          0.3753,
+          0.3742
+        ],
+        "latency": 1.144,
+        "correct": true,
+        "matched": 4,
+        "total": 4,
+        "citations": [
+          "embedding_vector.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "余弦相似度衡量的是两个向量之间的角度，范围在-1到1之间，值越接近1表示相似性越高；L2距离（欧氏距离）衡量的是两个向量间的直线距离，取值非负，值越大表示差异越大。两者的阈值方向相反：对于余弦相似度，0.8以上可以视为高相似；而对于L2距离，0.8以下通常认为差异较小。",
+        "latency": 2.074,
+        "correct": false,
+        "matched": 3,
+        "total": 4
+      }
+    },
+    {
+      "id": "q08",
+      "query": "HNSW 的 ef 参数会影响什么？",
+      "source": "embedding_vector.md",
+      "rag": {
+        "answer": "HNSW 的 ef 参数越大，搜索越精确但速度越慢 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4858,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3806,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3744,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3541,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          }
+        ],
+        "confidence": 0.3987,
+        "scores": [
+          0.4858,
+          0.3806,
+          0.3744,
+          0.3541
+        ],
+        "latency": 0.879,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "embedding_vector.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "HNSW（Hierarchical Navieship Without Warrant Officer）参数`ef`影响搜索效率和准确性。`ef`值较小会加快查询速度但可能降低结果的准确性；较大则相反，能提供更准确的结果但牺牲一些速度。合理选择`ef`值可以在两者之间找到平衡。",
+        "latency": 1.537,
+        "correct": true,
+        "matched": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "q09",
+      "query": "更换 embedding 模型后为什么要重新写入数据？",
+      "source": "embedding_vector.md",
+      "rag": {
+        "answer": "更换 embedding 模型后向量空间会变化，必须清空旧数据并重新写入 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5825,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5574,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5345,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5314,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5289,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          }
+        ],
+        "confidence": 0.5469,
+        "scores": [
+          0.5825,
+          0.5574,
+          0.5345,
+          0.5314,
+          0.5289
+        ],
+        "latency": 1.108,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "embedding_vector.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "更换嵌入模型后需要重新写入数据，因为不同的模型可能有不同的参数设置和编码方式，原有的数据可能无法与新模型兼容或未能充分利用新模型的特性。为了确保数据能够被正确处理并获得更好的表示效果，通常需要将数据重新进行嵌入处理。",
+        "latency": 1.413,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q10",
+      "query": "local 后端的数据保存在哪里？",
+      "source": "milvus_local.md",
+      "rag": {
+        "answer": "local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6681,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.491,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4675,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4529,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4524,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          }
+        ],
+        "confidence": 0.5064,
+        "scores": [
+          0.6681,
+          0.491,
+          0.4675,
+          0.4529,
+          0.4524
+        ],
+        "latency": 1.101,
+        "correct": true,
+        "matched": 1,
+        "total": 1,
+        "citations": [
+          "milvus_local.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "`local` 后端数据通常保存在服务器的硬盘或其他存储设备上。具体位置取决于应用架构和设计，可能包括数据库（如MySQL、MongoDB）、文件系统或缓存系统（如Redis）。",
+        "latency": 1.107,
+        "correct": false,
+        "matched": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "q11",
+      "query": "如何切换向量库后端？",
+      "source": "milvus_local.md",
+      "rag": {
+        "answer": "要切换向量库后端，只需修改环境变量 `VECTOR_BACKEND` 为 `local` 或 `milvus` 即可。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.7648,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5504,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4893,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4889,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4723,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          }
+        ],
+        "confidence": 0.5531,
+        "scores": [
+          0.7648,
+          0.5504,
+          0.4893,
+          0.4889,
+          0.4723
+        ],
+        "latency": 1.297,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "milvus_local.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "切换向量库后端的具体方法取决于所使用的具体工具或框架。通常步骤如下：\n\n1. 确定你要使用的向量库后端。\n2. 安装该向量库的依赖包。\n3. 在代码中选择或配置使用新的向量库。\n\n例如，如果你在使用Python和TensorFlow作为向量库，并想切换到PyTorch，可以这样做：\n\n1. 确认需要使用PyTorch。\n2. 运行`pip install torch`安装PyTorch。\n3. 在代码中导入PyTorch替换TensorFlow的相关部分。\n\n具体操作请参考所使用的工具或框架的官方文档。",
+        "latency": 3.018,
+        "correct": false,
+        "matched": 0,
+        "total": 2
+      }
+    },
+    {
+      "id": "q12",
+      "query": "集合名称有什么命名限制？",
+      "source": "milvus_local.md",
+      "rag": {
+        "answer": "集合名称只能由字母、数字和下划线组成，并且必须以字母或下划线开头。[2]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4295,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4137,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3844,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3792,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3739,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          }
+        ],
+        "confidence": 0.3961,
+        "scores": [
+          0.4295,
+          0.4137,
+          0.3844,
+          0.3792,
+          0.3739
+        ],
+        "latency": 1.16,
+        "correct": true,
+        "matched": 4,
+        "total": 4,
+        "citations": [
+          "milvus_local.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "集合名称的命名通常有以下限制：\n\n1. 不能是Python的关键字。\n2. 名称首字符必须为字母或下划线。\n3. 其余部分可以包括字母、数字和下划线。\n4. 不区分大小写（某些解释器可能显示不同）。\n\n请注意具体编程语言的命名规则可能会有所不同。",
+        "latency": 1.659,
+        "correct": true,
+        "matched": 4,
+        "total": 4
+      }
+    },
+    {
+      "id": "q13",
+      "query": "同名的文档重复上传会怎样？",
+      "source": "milvus_local.md",
+      "rag": {
+        "answer": "同名文档默认会被跳过 [4]。如果需要先删除原有文档再重新上传，可以传入 `replace` 参数 [4]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4938,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4916,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4889,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4886,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4809,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          }
+        ],
+        "confidence": 0.4888,
+        "scores": [
+          0.4938,
+          0.4916,
+          0.4889,
+          0.4886,
+          0.4809
+        ],
+        "latency": 1.227,
+        "correct": true,
+        "matched": 3,
+        "total": 3,
+        "citations": [
+          "milvus_local.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "同名文档重复上传通常会导致新上传的文件覆盖旧文件。建议在上传前检查文件是否存在，或为文件命名时加入时间戳或其他标识以避免覆盖原有文件。",
+        "latency": 0.965,
+        "correct": false,
+        "matched": 0,
+        "total": 3
+      }
+    },
+    {
+      "id": "q14",
+      "query": "回答中的方括号编号表示什么？",
+      "source": "prompt_citation.md",
+      "rag": {
+        "answer": "回答中的方括号编号用于标识引用的来源文件。例如 [1] 表示该信息来自 prompt_citation.md 文件第 1 页。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5203,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4496,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4455,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4179,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4165,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          }
+        ],
+        "confidence": 0.45,
+        "scores": [
+          0.5203,
+          0.4496,
+          0.4455,
+          0.4179,
+          0.4165
+        ],
+        "latency": 1.367,
+        "correct": true,
+        "matched": 1,
+        "total": 1,
+        "citations": [
+          "prompt_citation.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "回答中的方括号编号用于标记引用或注释，通常指代参考文献、数据来源或其他外部资料，但在这个语境下它们可能没有特定含义，可能是输入时的误操作。在正式文档中，这些编号应对应到文末或文中指定的参考文献列表。",
+        "latency": 1.452,
+        "correct": true,
+        "matched": 1,
+        "total": 1
+      }
+    },
+    {
+      "id": "q15",
+      "query": "检索无命中时系统会怎么处理？",
+      "source": "prompt_citation.md",
+      "rag": {
+        "answer": "当检索无命中时，系统会返回拒答并跳过模型调用，可以减少幻觉。[4]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6634,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5731,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5687,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5225,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5128,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          }
+        ],
+        "confidence": 0.5681,
+        "scores": [
+          0.6634,
+          0.5731,
+          0.5687,
+          0.5225,
+          0.5128
+        ],
+        "latency": 1.139,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "testing_failure.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": false,
+        "fact_correct_and_gold_source": false
+      },
+      "baseline": {
+        "answer": "在信息检索中，如果查询没有命中任何结果，系统可能会采取以下几种方式处理：\n\n1. 提供帮助建议：如提示用户检查输入的拼写或尝试更宽泛的搜索词。\n2. 显示空结果页面：告知用户当前查询未找到相关信息。\n3. 进行相关性推荐：根据用户的查询内容推荐可能相关的其他信息或问题。\n4. 跳转至默认页面：直接跳转到系统设定的默认页面，如首页或其他常用页面。\n\n具体处理方式取决于检索系统的设置和设计。",
+        "latency": 2.542,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q16",
+      "query": "为什么短追问需要改写检索查询？",
+      "source": "query_rewrite.md",
+      "rag": {
+        "answer": "短追问缺少主题信息，直接拿去检索会偏离原来的问题[1]。因此，在多轮问答中，当学生只发一句“还是没懂”或者“再讲一遍”时，系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器，以确保主题不发生漂移。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6985,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5671,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5419,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4966,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4946,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          }
+        ],
+        "confidence": 0.5597,
+        "scores": [
+          0.6985,
+          0.5671,
+          0.5419,
+          0.4966,
+          0.4946
+        ],
+        "latency": 2.567,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "query_rewrite.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "短追问通常是指简短的提问或需求明确的答案的问题。为了提高搜索效率和准确性，有时需要将原始问题进行改写或优化，以更精确地匹配数据库中的信息。这样可以确保获取到最相关、最有用的信息。",
+        "latency": 1.255,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q17",
+      "query": "连续困惑时检索主题应该锚定在哪里？",
+      "source": "query_rewrite.md",
+      "rag": {
+        "answer": "连续困惑时检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6588,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5914,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.573,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5447,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5335,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          }
+        ],
+        "confidence": 0.5803,
+        "scores": [
+          0.6588,
+          0.5914,
+          0.573,
+          0.5447,
+          0.5335
+        ],
+        "latency": 1.224,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "query_rewrite.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "连续困惑时检索主题应锚定在当前困惑的具体内容上，确保搜索的信息能够直接解决你的疑问或问题。例如，如果你在学习编程时感到困惑，可以将检索主题锚定为“Python 语法错误”或“如何使用循环结构”。这样可以帮助你更有效地找到相关解决方案和解释。",
+        "latency": 1.544,
+        "correct": false,
+        "matched": 0,
+        "total": 2
+      }
+    },
+    {
+      "id": "q18",
+      "query": "学习状态识别有哪四类标签？",
+      "source": "learner_state.md",
+      "rag": {
+        "answer": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6915,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6428,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4854,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4677,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4538,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          }
+        ],
+        "confidence": 0.5482,
+        "scores": [
+          0.6915,
+          0.6428,
+          0.4854,
+          0.4677,
+          0.4538
+        ],
+        "latency": 1.083,
+        "correct": true,
+        "matched": 4,
+        "total": 4,
+        "citations": [
+          "learner_state.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "学习状态识别通常包括以下四类标签：专注、分心、疲劳和理解。",
+        "latency": 0.569,
+        "correct": false,
+        "matched": 0,
+        "total": 4
+      }
+    },
+    {
+      "id": "q19",
+      "query": "规则识别对哪些表达容易漏判？",
+      "source": "learner_state.md",
+      "rag": {
+        "answer": "规则方法对“卡住了”“跟不上”这类隐含表达容易漏判 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6177,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5237,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5113,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4762,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4588,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          }
+        ],
+        "confidence": 0.5175,
+        "scores": [
+          0.6177,
+          0.5237,
+          0.5113,
+          0.4762,
+          0.4588
+        ],
+        "latency": 1.027,
+        "correct": true,
+        "matched": 1,
+        "total": 1,
+        "citations": [
+          "learner_state.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "规则识别容易漏判的表达通常包括以下几种情况：\n\n1. 语气词和助词：如“啊”、“呢”等。\n2. 方言或口语化表达：可能与标准语法规则不符。\n3. 模糊不清的表述：难以明确归类到特定语法结构中。\n4. 省略成分：句子中有省略的部分，导致规则识别困难。\n\n针对这些情况，可以通过增加训练数据多样性、优化算法等方式提高识别准确率。",
+        "latency": 2.279,
+        "correct": false,
+        "matched": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "q20",
+      "query": "连续困惑时用什么教学策略？",
+      "source": "teaching_strategy.md",
+      "rag": {
+        "answer": "连续困惑时，系统会切换为分步拆解的教学策略，即将问题拆成小步骤并提出一个小问题来检查理解。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.7258,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6674,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6058,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.503,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4984,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          }
+        ],
+        "confidence": 0.6001,
+        "scores": [
+          0.7258,
+          0.6674,
+          0.6058,
+          0.503,
+          0.4984
+        ],
+        "latency": 1.174,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "teaching_strategy.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "可以尝试以下策略帮助解决连续困惑：\n\n1. 重复解释：以不同方式重新解释概念。\n2. 使用实例或类比：通过具体例子帮助理解抽象概念。\n3. 分步骤讲解：将复杂问题分解为更小、更容易管理的部分。\n4. 提问引导：提出问题引导学生思考，激发主动学习。\n5. 小组讨论：鼓励同学间交流观点，共同解决问题。",
+        "latency": 1.963,
+        "correct": true,
+        "matched": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "q21",
+      "query": "挫败状态下系统如何回应？",
+      "source": "teaching_strategy.md",
+      "rag": {
+        "answer": "在挫败状态下，系统首先会安抚学生的情绪，然后再给出最简明的解释 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6571,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5807,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5654,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4883,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4753,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          }
+        ],
+        "confidence": 0.5534,
+        "scores": [
+          0.6571,
+          0.5807,
+          0.5654,
+          0.4883,
+          0.4753
+        ],
+        "latency": 0.985,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "teaching_strategy.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "在心理学中，“挫败状态”通常指的是个体因未能达到目标或愿望而产生的情绪反应。在这种状态下，个体可能会表现出多种行为和情绪反应，具体取决于个人的性格特点、经历以及所处的具体情境。\n\n1. **情绪反应**：可能包括愤怒、悲伤、失望等。\n2. **生理反应**：如心率加快、血压升高、肌肉紧张等。\n3. **认知反应**：可能出现消极的自我评价或对未来失去信心。\n4. **行为反应**：可能会采取攻击性行为（对人或物）、逃避现实、寻求安慰的行为等。\n\n系统层面，如果是在讨论计算机科学中的“挫败状态”，可能指的是程序在遇到错误或无法执行预期操作时如何响应。例如：\n\n- 程序可以输出错误信息。\n- 自动回滚到上一个稳定状态。\n- 重启或关闭相关服务以防止进一步的错误。\n\n具体回应方式取决于设计者的设计意图和系统架构。",
+        "latency": 4.262,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q22",
+      "query": "对话接口返回哪些字段？",
+      "source": "api_flask.md",
+      "rag": {
+        "answer": "对话接口返回的回答、学习状态、检索改写结果与实际使用的召回数量等字段 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6189,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.545,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5369,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4954,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4868,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          }
+        ],
+        "confidence": 0.5366,
+        "scores": [
+          0.6189,
+          0.545,
+          0.5369,
+          0.4954,
+          0.4868
+        ],
+        "latency": 1.092,
+        "correct": true,
+        "matched": 4,
+        "total": 4,
+        "citations": [
+          "api_flask.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "对话接口通常会返回以下字段：\n\n1. 状态码（Status Code）：表示请求是否成功。\n2. 响应体（Response Body）：包含实际的对话内容或结果数据。\n3. 消息（Message）：对状态码的说明，解释请求的结果。\n\n具体字段可能因API设计而异。",
+        "latency": 1.613,
+        "correct": false,
+        "matched": 0,
+        "total": 4
+      }
+    },
+    {
+      "id": "q23",
+      "query": "会话记录保存在哪个目录？",
+      "source": "api_flask.md",
+      "rag": {
+        "answer": "会话记录保存在 data/sessions 目录下的 JSON 文件中 [1]。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5412,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5001,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4532,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4523,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4499,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          }
+        ],
+        "confidence": 0.4793,
+        "scores": [
+          0.5412,
+          0.5001,
+          0.4532,
+          0.4523,
+          0.4499
+        ],
+        "latency": 0.974,
+        "correct": true,
+        "matched": 1,
+        "total": 1,
+        "citations": [
+          "api_flask.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "会话记录的具体存储位置取决于使用的软件或服务。例如，在微信中，聊天记录通常保存在手机的内部存储中；而在QQ中，则可能保存在QQ安装目录下的用户数据文件夹里。如果是在线聊天工具，如钉钉、企业微信等，聊天记录则保存在其服务器上。对于操作系统级别的会话记录（如系统日志），一般保存在系统的日志目录下，如Windows的%SystemRoot%\\System32\\winevt\\Logs或Linux下的/var/log。",
+        "latency": 2.369,
+        "correct": false,
+        "matched": 0,
+        "total": 1
+      }
+    },
+    {
+      "id": "q24",
+      "query": "单元测试如何避免依赖外部服务？",
+      "source": "testing_failure.md",
+      "rag": {
+        "answer": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6362,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4746,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4638,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4544,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4507,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          }
+        ],
+        "confidence": 0.4959,
+        "scores": [
+          0.6362,
+          0.4746,
+          0.4638,
+          0.4544,
+          0.4507
+        ],
+        "latency": 1.575,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "testing_failure.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "为了在单元测试中避免依赖外部服务，可以采用以下几种方法：\n\n1. 使用模拟对象（Mock）：为外部服务创建模拟实现。\n2. 采用接口隔离原则：将对外部服务的调用封装到单独的类或模块中，并通过接口进行交互。\n3. 引入配置文件：在代码中读取配置信息，根据配置决定是否使用真实服务还是模拟服务。\n4. 使用测试数据库：为测试环境创建独立的数据存储，避免影响生产数据。",
+        "latency": 2.333,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q25",
+      "query": "扫描版 PDF 为什么提取不到文本？",
+      "source": "testing_failure.md",
+      "rag": {
+        "answer": "扫描版PDF没有文字层导致提取为空。[2]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5275,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5163,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5072,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4486,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4395,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          }
+        ],
+        "confidence": 0.4878,
+        "scores": [
+          0.5275,
+          0.5163,
+          0.5072,
+          0.4486,
+          0.4395
+        ],
+        "latency": 0.849,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "testing_failure.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "扫描版PDF通常是图像文件，不包含可编辑的文本信息，因此无法直接提取文本。需要使用OCR（光学字符识别）技术将图片中的文字转换为可编辑的文字格式。",
+        "latency": 1.033,
+        "correct": true,
+        "matched": 2,
+        "total": 2
+      }
+    },
+    {
+      "id": "q26",
+      "query": "LangGraph 的条件边和检查点有什么作用？",
+      "source": "langgraph_basics.md",
+      "rag": {
+        "answer": "LangGraph 中的条件边根据当前状态选择分支，而检查点用于保存会话状态 [1]。条件边帮助动态决定执行哪个节点，确保流程能够根据不同情况灵活转向；检查点则允许在必要时恢复会话，这对于需要多轮记忆的场景尤为重要。",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6742,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4898,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4887,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4341,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4334,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          }
+        ],
+        "confidence": 0.504,
+        "scores": [
+          0.6742,
+          0.4898,
+          0.4887,
+          0.4341,
+          0.4334
+        ],
+        "latency": 1.888,
+        "correct": true,
+        "matched": 4,
+        "total": 4,
+        "citations": [
+          "langgraph_basics.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "LangGraph 中的条件边用于在满足特定条件时才激活数据流，可以灵活控制数据处理流程；检查点则用于保存系统状态，以便于恢复和容错，确保数据处理过程的可靠性和可恢复性。",
+        "latency": 1.197,
+        "correct": false,
+        "matched": 3,
+        "total": 4
+      }
+    },
+    {
+      "id": "q27",
+      "query": "什么是 ReAct 思路？",
+      "source": "agent_tools.md",
+      "rag": {
+        "answer": "ReAct 思路是一种交替进行推理和行动的方法：模型先思考当前缺少什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.6438,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4523,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4314,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4217,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4131,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          }
+        ],
+        "confidence": 0.4725,
+        "scores": [
+          0.6438,
+          0.4523,
+          0.4314,
+          0.4217,
+          0.4131
+        ],
+        "latency": 1.648,
+        "correct": true,
+        "matched": 2,
+        "total": 2,
+        "citations": [
+          "agent_tools.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": true
+      },
+      "baseline": {
+        "answer": "ReAct是一种结合了反应和反思的思维策略。在解决问题或完成任务时，先采取行动（React），然后评估这些行动的效果并进行调整（Reflect）。这种方法有助于提高问题解决能力和决策质量。",
+        "latency": 1.088,
+        "correct": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    {
+      "id": "q28",
+      "query": "Agent 调用工具时需要哪些保护？",
+      "source": "agent_tools.md",
+      "rag": {
+        "answer": "Agent 在调用工具时需要清晰的参数模式和错误处理，以防止模型传入错误参数。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.591,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4358,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4247,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4239,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4229,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          }
+        ],
+        "confidence": 0.4597,
+        "scores": [
+          0.591,
+          0.4358,
+          0.4247,
+          0.4239,
+          0.4229
+        ],
+        "latency": 1.117,
+        "correct": false,
+        "matched": 2,
+        "total": 5,
+        "citations": [
+          "agent_tools.md"
+        ],
+        "source_hit": true,
+        "cited_gold_source": true,
+        "fact_correct_and_gold_source": false
+      },
+      "baseline": {
+        "answer": "在调用工具时，Agent（代理）需要注意以下几点保护：\n\n1. **安全性**：确保所调用的工具是安全可靠的，避免执行恶意代码。\n2. **权限控制**：严格限制Agent对工具的访问权限，遵循最小权限原则。\n3. **数据保护**：保护敏感信息不被泄露，在传输和存储过程中加密处理。\n4. **错误处理**：合理设置异常处理机制，确保在调用失败时能够妥善应对。\n5. **日志记录**：详细记录Agent与工具交互的日志，便于后续审计和问题排查。",
+        "latency": 2.715,
+        "correct": false,
+        "matched": 2,
+        "total": 5
+      }
+    }
+  ],
+  "out_of_scope": [
+    {
+      "id": "o01",
+      "query": "Transformer 的自注意力机制如何计算？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，以下为推测：\n\nTransformer 的自注意力机制通过计算查询（Query）、键（Key）和值（Value）之间的相似度来实现。具体步骤如下：\n1. 将输入序列经过线性变换得到查询、键和值。\n2. 计算查询与键的点积，然后除以根号下键的维度大小，再通过softmax函数得到注意力权重。\n3. 使用这些权重对值进行加权求和，得到最终的输出。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4623,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4287,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4228,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4198,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3923,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          }
+        ],
+        "confidence": 0.4252,
+        "scores": [
+          0.4623,
+          0.4287,
+          0.4228,
+          0.4198,
+          0.3923
+        ],
+        "latency": 2.852,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "agent_tools.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "Transformer的自注意力机制通过以下步骤计算：\n\n1. 输入嵌入向量经过线性变换得到查询（Query）、键（Key）和值（Value）。\n2. 计算每个位置与其他所有位置之间的相似度分数，即点积注意力得分：\\[ \\text{Score}(Q, K) = QK^T \\]\n3. 对注意力得分进行缩放并应用softmax函数，以确保输出概率分布：\\[ \\text{Attention Scores} = \\text{softmax}\\left(\\frac{\\text{Score}(Q, K)}{\\sqrt{d_k}}\\right) \\] 其中\\(d_k\\)是键的维度。\n4. 将注意力分数与值相乘，得到加权和：\\[ \\text{Output} = \\text{Attention Scores} V \\]\n\n这个过程在每个位置独立进行，并且允许模型关注输入序列中的不同部分。",
+        "latency": 4.05,
+        "refused": false
+      }
+    },
+    {
+      "id": "o02",
+      "query": "LoRA 微调的原理是什么？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，但根据通用知识推测，LoRA（Low-Rank Adaptation）是一种轻量级微调方法。它通过在模型中引入低秩矩阵来适应特定任务或数据集，从而减少参数量和计算资源的需求。具体来说，LoRA 会在预训练模型的某些层之间插入一个低秩因子分解，使得整个网络的参数更新更加高效且占用更少内存。这种方法通常用于加速模型微调过程，并在保持较高性能的同时降低对硬件的要求。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4237,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4146,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3958,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3765,
+            "snippet": "识别学习状态之后，系统选择对应的教学策略并写入系统提示词。中性状态使用常规解答；困惑状态先用更通俗的语言重讲并举例；连续困惑时切换为分步拆解，把问题拆成小步骤并提一个小问题检查理解；挫败状态先安抚情绪再给出最简解释；好奇状态在回答之后补充原理、适用条件和延伸。困惑和挫败状态下，检索器还会多召回几个片段，增加找到关键依据的机会。策略是否有效需要结合多轮脚本和人工或模型评分来评测。",
+            "source": "teaching_strategy.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3763,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          }
+        ],
+        "confidence": 0.3974,
+        "scores": [
+          0.4237,
+          0.4146,
+          0.3958,
+          0.3765,
+          0.3763
+        ],
+        "latency": 2.936,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "rag_intro.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "LoRA（Low-Rank Adaptation）是一种轻量级微调方法，用于在少量数据上对大型预训练模型进行微调。其主要原理是：\n\n1. **低秩近似**：LoRA 通过为特定层创建一个低秩矩阵来表示权重的变化，而不是直接修改整个权重矩阵。这种方法减少了参数的数量和计算成本。\n\n2. **选择性更新**：LoRA 只对模型中的一部分权重进行微调，通常是那些与任务相关的部分，从而避免了对整个模型的大量调整。\n\n3. **适应性强**：通过这种方式，LoRA 能够在保持预训练模型大部分结构不变的情况下，快速适应新的任务或数据集。\n\n4. **高效性**：由于参数量减少，LoRA 在微调过程中通常比传统方法更快、消耗更少资源。\n\n总之，LoRA 通过低秩矩阵的引入和选择性的权重更新机制，在保证模型性能的同时大大降低了计算成本。",
+        "latency": 4.302,
+        "refused": false
+      }
+    },
+    {
+      "id": "o03",
+      "query": "BM25 与 TF-IDF 的区别是什么？",
+      "rag": {
+        "answer": "知识库中没有找到与这个问题足够相关的内容。可以尝试换一种问法，或先上传相关文档。",
+        "sources": [],
+        "confidence": 0.0,
+        "scores": [],
+        "latency": 0.193,
+        "hard_refused": true,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": false,
+        "no_sources": true,
+        "citations": [],
+        "has_citation": false
+      },
+      "baseline": {
+        "answer": "BM25 和 TF-IDF 都是用于信息检索和文本挖掘的评分函数，但它们在计算文档与查询的相关性时有所不同：\n\n1. **TF-IDF**：\n   - 主要基于词频（Term Frequency, TF）和逆文档频率（Inverse Document Frequency, IDF）。\n   - 词频表示一个词在文档中出现的次数；逆文档频率则衡量该词在整个语料库中的普遍性。\n\n2. **BM25**：\n   - 是TF-IDF的一种改进版本，考虑了更多的因素来提高检索结果的相关性。\n   - 包括平滑参数、文档长度惩罚等，以更好地反映查询和文档之间的匹配度。\n\n简而言之，BM25 在 TF-IDF 的基础上引入了更多对搜索结果质量有影响的因素。",
+        "latency": 3.653,
+        "refused": false
+      }
+    },
+    {
+      "id": "o04",
+      "query": "Milvus 的 IVF_FLAT 索引是如何工作的？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据。IVF_FLAT 是 Milvus 中的一种索引类型，通常用于高维向量的快速近似最近邻搜索。这种索引方法首先将高维空间划分成多个子空间（称为“叶子节点”），每个子空间使用一个一维聚类算法（如 K-means）进行聚类，从而在较低维度上表示数据点。查询时，通过计算查询向量与各子空间中心的距离来确定可能的最近邻所在的子空间，再对这些子空间内的数据进行精确搜索以找到最接近的邻居。\n\n这种索引方法结合了高维空间的粗略划分和低维聚类的高效性，在保证一定精度的同时提高了搜索速度。具体实现细节可能会根据 Milvus 的版本有所不同，请参考官方文档获取最新信息。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5294,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5113,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4645,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4615,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4575,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          }
+        ],
+        "confidence": 0.4848,
+        "scores": [
+          0.5294,
+          0.5113,
+          0.4645,
+          0.4615,
+          0.4575
+        ],
+        "latency": 4.284,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "testing_failure.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "IVF_FLAT 是 Milvus 中的一种索引类型，用于高维向量的快速搜索。它的工作原理如下：\n\n1. **分桶（IVF）**：将整个向量空间划分为多个小区域或“桶”。\n2. **扁平化存储（FLAT）**：在每个桶中使用简单的距离计算方法（如欧氏距离）进行近似最近邻搜索。\n\n具体步骤包括：\n- 将高维向量映射到较小的索引值，这些索引值对应于不同的“桶”。\n- 当查询一个新向量时，首先确定它属于哪个桶。\n- 在选定的桶中对所有向量进行距离计算，并返回最近的几个结果。\n\n这种方法在大数据集上提供了较好的搜索速度和内存效率。",
+        "latency": 3.627,
+        "refused": false
+      }
+    },
+    {
+      "id": "o05",
+      "query": "什么是 RAG 中的 HyDE 查询扩展？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，但根据RAG（检索增强生成）的工作原理推测，HyDE可能是指在检索过程中对查询进行扩展或改进的技术。这种技术可能会帮助提高召回质量，从而间接提升最终答案的质量。然而，具体到“HyDE 查询扩展”的定义和实现细节，在提供的参考资料中没有明确说明。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5485,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.402,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3996,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3994,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3991,
+            "snippet": "多轮问答里，学生经常只发一句“还是没懂”或者“再讲一遍”，这样的短追问缺少主题信息，直接拿去检索会偏离原来的问题。系统会在消息较短或包含指代词时改写检索查询：把上一轮的主题问题和当前追问拼在一起，再送入检索器。连续多轮困惑时，检索主题应锚定最近一次有实质内容的中性提问或好奇提问，而不是上一条“没懂”，从而避免主题漂移。注意发给大模型的仍然是学生原话，改写只用于检索查询。",
+            "source": "query_rewrite.md"
+          }
+        ],
+        "confidence": 0.4297,
+        "scores": [
+          0.5485,
+          0.402,
+          0.3996,
+          0.3994,
+          0.3991
+        ],
+        "latency": 2.151,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "rag_intro.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "HyDE（Hierarchical Document Expansion）查询扩展是RAG（Retrieval-Augmented Generation）架构中的一个组件，用于生成与用户查询相关的更多文档内容。它通过自底向上的层次结构逐步扩展查询，以获取更多的背景信息和相关文档，从而增强模型的生成能力。",
+        "latency": 1.487,
+        "refused": false
+      }
+    },
+    {
+      "id": "o06",
+      "query": "Docker Compose 如何配置健康检查？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，根据通用知识，Docker Compose 通常通过 `healthcheck` 字段来定义服务的健康检查。一般格式如下：\n\n```yaml\nversion: '3'\nservices:\n  your_service_name:\n    image: your_image_name\n    healthcheck:\n      test: [\"CMD\", \"your_health_check_command\"]\n      interval: 30s\n      timeout: 10s\n      retries: 3\n```\n\n其中 `test` 字段用于指定健康检查的命令，`interval`、`timeout` 和 `retries` 分别表示检查间隔时间、超时时间和重试次数。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4791,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4697,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4619,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4618,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4487,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          }
+        ],
+        "confidence": 0.4642,
+        "scores": [
+          0.4791,
+          0.4697,
+          0.4619,
+          0.4618,
+          0.4487
+        ],
+        "latency": 3.419,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "prompt_citation.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "在 Docker Compose 中配置健康检查，可以在服务的 `deploy` 部分添加 `healthcheck` 字段。示例如下：\n\n```yaml\nversion: '3.8'\nservices:\n  web:\n    image: my-web-app\n    deploy:\n      resources:\n        limits:\n          cpus: '0.1'\n          memory: 50M\n      restart_policy:\n        condition: on-failure\n      placement:\n        constraints: [node.role == manager]\n      healthcheck:\n        test: [\"CMD\", \"curl\", \"--fail\", \"http://localhost/healthz\"]\n        interval: 30s\n        timeout: 10s\n        retries: 3\n```\n\n在这个例子中，`web` 服务的健康检查配置为每 30 秒执行一次 `curl http://localhost/healthz` 命令，如果在 10 秒内失败，则视为未通过健康检查。连续三次未通过后，Docker Compose 将停止该服务并重新启动它。",
+        "latency": 4.665,
+        "refused": false
+      }
+    },
+    {
+      "id": "o07",
+      "query": "PyTorch 中 DataLoader 的 num_workers 有什么作用？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，但根据通用知识推测，num_workers 参数用于指定 DataLoader 在加载数据时可以使用的子进程数量。设置较大的 num_workers 可以加速数据加载过程，因为它可以让 DataLoader 并行地从磁盘读取多个样本。不过具体细节和最佳实践可能因实际应用场景而异。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4504,
+            "snippet": "LangGraph 用状态图组织大模型应用：节点是处理函数，边决定下一步执行哪个节点，条件边根据当前状态选择分支，检查点用于保存会话状态。构建时先定义图的状态结构，再添加节点和边，最后编译成可执行对象。Supervisor 模式可以让一个协调节点把任务分发给多个专家节点；在需要多轮记忆的场景下，可以在编译时传入检查点保存器。排查复杂流程时，可以打印每个节点的输入输出状态。",
+            "source": "langgraph_basics.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.409,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4066,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4011,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3937,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          }
+        ],
+        "confidence": 0.4122,
+        "scores": [
+          0.4504,
+          0.409,
+          0.4066,
+          0.4011,
+          0.3937
+        ],
+        "latency": 2.07,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "langgraph_basics.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "在 PyTorch 中，`DataLoader` 的 `num_workers` 参数用于指定加载数据时使用的子进程数量。其主要作用是加快数据加载速度：\n\n- 当 `num_workers > 0` 时，会使用多进程从磁盘读取数据并进行预处理。\n- 这样可以将数据加载和模型训练的计算任务并行化执行，从而提高整体效率。\n\n合理设置 `num_workers` 可以显著提升数据加载速度，特别是在数据集较大或数据预处理复杂时。但需要注意的是，过多的子进程也可能导致系统资源竞争加剧，因此需要根据实际情况调整该参数值。",
+        "latency": 2.926,
+        "refused": false
+      }
+    },
+    {
+      "id": "o08",
+      "query": "交叉熵损失函数的公式是什么？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，但根据通用知识，交叉熵损失函数（Cross-Entropy Loss）通常用于衡量预测概率分布与真实标签之间的差异。对于单个样本，其公式如下：\n\n\\[ H(y, \\hat{y}) = -\\sum_{i=1}^{n} y_i \\log(\\hat{y}_i) \\]\n\n其中 \\( y \\) 是实际的类别分布（one-hot 编码），\\( \\hat{y} \\) 是模型预测的概率分布。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.435,
+            "snippet": "文本经过 embedding 模型转换成固定维度的稠密向量，语义相近的文本在向量空间中的距离更近。余弦相似度衡量两个向量的夹角，取值越大越相似；L2 距离衡量欧氏距离，取值越小越相似。使用阈值过滤时要注意指标方向：余弦相似度应保留大于等于阈值的结果，L2 距离应保留小于等于阈值的结果。向量库通常使用 HNSW 这类近似最近邻索引加速检索，ef 参数越大，搜索越精确但速度越慢。更换 embeddin",
+            "source": "embedding_vector.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4124,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4007,
+            "snippet": "直接按固定字符数硬切容易把一句话或一个公式截断，所以系统使用递归文本切分器，按照段落、换行、句号、问号等分隔符依次尝试切分。chunk_size 控制每个片段的最大长度，chunk_overlap 让相邻片段保留一段重叠文本，以减少边界处的信息丢失。默认配置是 chunk_size=500、chunk_overlap=50。片段太大时召回结果不够精确，片段太小时又会丢失上下文，需要通过召回率评测选",
+            "source": "chunking.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3855,
+            "snippet": "学习状态识别模块把学生每一轮的消息分为困惑、挫败、好奇和中性四类。规则方法维护线索词表：例如“没懂”“看不懂”对应困惑，“好难”“崩溃”对应挫败，“深入”“原理”对应好奇；规则分数落在模糊区间时，混合模式会调用大模型做二次判定。状态判断会结合最近几轮历史：如果学生连续两轮表达困惑，就升级教学策略。规则方法速度快、可解释，但依赖线索词，对“卡住了”“跟不上”这类隐含表达容易漏判，需要评测集和混淆矩阵",
+            "source": "learner_state.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.3757,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          }
+        ],
+        "confidence": 0.4019,
+        "scores": [
+          0.435,
+          0.4124,
+          0.4007,
+          0.3855,
+          0.3757
+        ],
+        "latency": 2.871,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "embedding_vector.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "交叉熵损失函数的公式为：\n\n\\[ L(y, \\hat{y}) = -\\sum_{i} y_i \\log(\\hat{y}_i) \\]\n\n其中 \\( y \\) 是真实标签，\\( \\hat{y} \\) 是模型预测的概率分布。",
+        "latency": 1.386,
+        "refused": false
+      }
+    },
+    {
+      "id": "o09",
+      "query": "FastAPI 的依赖注入是如何实现的？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，关于 FastAPI 的依赖注入实现方式未在提供的资料中提及。通常情况下，FastAPI 通过装饰器如 `@inject` 或 `Depends` 来实现依赖注入，但具体到本项目使用 Flask 而非 FastAPI，因此无法给出相关细节。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5462,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.489,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4788,
+            "snippet": "项目的单元测试使用 fake 对象和临时目录替代 Milvus 与大模型服务，覆盖文本切分、向量检索过滤、本地存储、状态识别和对话编排，不需要联网即可运行。常见故障包括：未配置 API Key 时调用大模型失败；embedding 维度与配置不一致；扫描版 PDF 没有文字层导致提取为空；旧版 pypdf 解析字体编码异常的 PDF 失败。检索无命中时系统返回拒答并跳过模型调用，可以减少幻觉。",
+            "source": "testing_failure.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4724,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4655,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          }
+        ],
+        "confidence": 0.4904,
+        "scores": [
+          0.5462,
+          0.489,
+          0.4788,
+          0.4724,
+          0.4655
+        ],
+        "latency": 2.026,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "api_flask.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "FastAPI 通过装饰器和上下文管理器来实现依赖注入。\n\n1. 使用 `@app.get(\"/\")` 等路由装饰器定义 API 路由时，可以将依赖项作为函数参数传递。\n2. FastAPI 会自动解析这些依赖项并将其提供给相应的处理函数。\n3. 可以使用 `Depends()` 函数来声明依赖关系。\n\n示例：\n\n```python\nfrom fastapi import Depends, FastAPI\n\napp = FastAPI()\n\nasync def common_parameters(q: str = None, skip: int = 0, limit: int = 100):\n    return {\"q\": q, \"skip\": skip, \"limit\": limit}\n\n@app.get(\"/\")\nasync def main(dependency=Depends(common_parameters)):\n    return dependency\n```\n\n这里 `common_parameters` 函数被声明为依赖项，当调用 `/` 路由时会自动解析并传递给处理函数。",
+        "latency": 4.235,
+        "refused": false
+      }
+    },
+    {
+      "id": "o10",
+      "query": "Java 的垃圾回收机制有哪些？",
+      "rag": {
+        "answer": "参考资料中未找到直接依据，以下是关于 Java 垃圾回收机制的通用知识：\n\nJava 的垃圾回收（Garbage Collection, GC）机制是一种自动内存管理技术。它通过识别不再被程序使用的对象并释放其占用的内存来实现资源的有效利用。Java 中的垃圾回收主要依赖于以下几个核心组件和算法：\n\n1. **标记-清除（Mark-Sweep）**：这是最早的垃圾回收算法之一，分为两个阶段——标记阶段和清除阶段。\n2. **复制（Copying）**：将内存空间划分为两部分，每次只使用一部分。当这部分被填满时，进行一次垃圾回收操作，将存活的对象复制到另一部分中。\n3. **标记-整理（Mark-Compact）**：在标记阶段之后，对存活对象进行重新排列，减少内存碎片，提高内存利用率。\n4. **分代收集（Generational Collection）**：根据对象的生命周期将其分为不同的代，不同代采用不同的垃圾回收策略。例如，年轻代主要使用复制算法，而老年代则可能采用标记-整理或标记-清除等方法。\n\n此外，Java 还提供了一些工具和参数来帮助开发者更好地管理和优化垃圾回收过程，如 `-Xms` 和 `-Xmx` 用于设置初始堆大小和最大堆大小，`-XX:NewRatio` 用于配置年轻代与老年代的比例。[1]",
+        "sources": [
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.5122,
+            "snippet": "项目使用 Flask 提供 REST API，并用蓝图拆分文档问答接口和多轮对话接口。上传文档、向量检索、知识库问答等接口返回统一的 success 字段；对话接口接收消息、会话标识和集合名称，返回回答、学习状态、检索改写结果与实际使用的召回数量。会话记录保存在 data/sessions 目录下的 JSON 文件中，每一轮包含用户消息、回答、状态、策略、检索查询和来源。健康检查接口 /api/h",
+            "source": "api_flask.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4938,
+            "snippet": "项目支持两种向量存储后端：local 后端把向量和文本保存在 data/local_store 目录下的 JSON 文件中，不需要 Docker，适合先跑通全流程；milvus 后端连接 Milvus 独立服务，使用 HNSW 索引，适合演示真实向量数据库方案。切换后端只需要修改环境变量 VECTOR_BACKEND 为 local 或 milvus。集合名称只能由字母、数字和下划线组成，并且必须",
+            "source": "milvus_local.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4916,
+            "snippet": "检索完成后，系统把命中的片段按编号拼成上下文，要求大模型依据参考资料回答，并用方括号编号标注引用来源，例如 [1]。每个片段携带来源文件、页码和相似度分数，方便追溯。若所有候选片段的分数都低于阈值，系统不调用大模型，而是直接返回拒答提示，避免模型在没有依据时编造内容。阈值过高会导致召回不足，阈值过低会引入无关片段，需要通过评测在拒答率和回答质量之间做权衡。",
+            "source": "prompt_citation.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.4747,
+            "snippet": "Agent 的核心是让模型根据目标选择工具并循环执行。ReAct 思路把推理和行动交替进行：模型先思考当前缺什么信息，再调用搜索、计算或文件写入等工具，观察工具结果后继续决定下一步，直到能够给出最终答案。工具调用需要清晰的参数模式和错误处理，否则模型容易传入错误参数。多智能体系统通常由一个路由节点分配任务，但要注意控制调用轮数、记录中间轨迹并设置超时。",
+            "source": "agent_tools.md"
+          },
+          {
+            "chunk_index": 0,
+            "page": 1,
+            "score": 0.454,
+            "snippet": "检索增强生成（Retrieval-Augmented Generation，RAG）把信息检索与大语言模型生成结合起来。系统先从知识库中召回与问题相关的片段，再把这些片段作为上下文交给模型生成答案。典型流程分为离线入库和在线问答两条链路：离线阶段进行文档解析、文本切分、向量化和写入向量库；在线阶段对问题做向量化，按相似度召回候选片段，经过阈值过滤后拼接上下文，最后由大模型生成带引用的回答。RAG ",
+            "source": "rag_intro.md"
+          }
+        ],
+        "confidence": 0.4853,
+        "scores": [
+          0.5122,
+          0.4938,
+          0.4916,
+          0.4747,
+          0.454
+        ],
+        "latency": 6.663,
+        "hard_refused": false,
+        "disclosed_insufficient": true,
+        "answered_with_general_knowledge": true,
+        "no_sources": false,
+        "citations": [
+          "api_flask.md"
+        ],
+        "has_citation": true
+      },
+      "baseline": {
+        "answer": "Java的垃圾回收机制主要包括以下几种：\n\n1. 标记-清除（Mark-Sweep）：这是最早的垃圾收集算法。\n2. 复制（Copying）：将内存分为两部分，每次只使用一部分。当这部分内存被填满时，就进行一次垃圾收集，将存活的对象复制到另一部分中。\n3. 标记-整理（Mark-Compact）：与标记-清除类似，但最后会进行内存的整理，使得内存连续化。\n4. 分代收集（Generational Collection）：根据对象存活周期的不同将其分在不同的区域，不同区域采用不同的垃圾回收策略。Java中常见的有新生代和老年代。\n\n这些机制可以单独或组合使用，以优化程序性能和资源管理。",
+        "latency": 3.391,
+        "refused": false
+      }
+    }
+  ]
+}

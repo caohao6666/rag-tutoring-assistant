@@ -107,3 +107,103 @@ def test_build_result_applies_citation_sanitizer():
     assert "[1]" in result.answer
     assert "[5]" not in result.answer
     assert "引用来源" not in result.answer
+
+
+def test_citation_sanitizer_removes_markdown_reference_blocks():
+    raw = "正文结论 [1]。\n\n## 参考资料\n- [1] rag.pdf\n- [2] milvus.md"
+    assert sanitize_answer_citations(raw, source_count=1) == "正文结论 [1]。"
+
+    raw = "正文结论 [1]。\n\n参考来源：\n1. rag.pdf\n2. milvus.md"
+    assert sanitize_answer_citations(raw, source_count=1) == "正文结论 [1]。"
+
+    # 正文中间的“来源”小标题不能误删其后的正常内容
+    raw = "来源：实验记录\n正文内容 [1]。"
+    assert sanitize_answer_citations(raw, source_count=1) == raw
+
+
+def test_confidence_is_converted_for_each_similarity_metric():
+    cosine = RagService.build_result(
+        "答案 [1]", [make_hit(0.8), make_hit(0.4, 1)], metric="COSINE"
+    )
+    assert cosine.confidence == pytest.approx(0.6)
+    # 原始余弦分数仍保留在 scores，便于排查与前端展示
+    assert cosine.scores == [0.8, 0.4]
+
+    l2 = RagService.build_result("答案 [1]", [make_hit(0.2), make_hit(0.8, 1)], metric="L2")
+    assert l2.confidence == pytest.approx(
+        (RagService.score_to_confidence(0.2, "L2") + RagService.score_to_confidence(0.8, "L2")) / 2,
+        abs=1e-4,
+    )
+    assert RagService.score_to_confidence(0.0, "L2") == 1.0
+    assert RagService.score_to_confidence(100.0, "L2") < 0.01
+
+    assert RagService.score_to_confidence(0.0, "IP") == 0.5
+    assert RagService.score_to_confidence(20.0, "IP") > 0.99
+    ip = RagService.build_result("答案 [1]", [make_hit(2.0)], metric="IP")
+    assert ip.confidence > 0.9
+    assert 0.0 <= ip.confidence <= 1.0
+    # 所有度量下的 confidence 都应在 [0, 1]
+    for metric in ("COSINE", "IP", "L2"):
+        for raw_score in (-5.0, 0.0, 0.35, 2.0, 100.0):
+            value = RagService.score_to_confidence(raw_score, metric)
+            assert 0.0 <= value <= 1.0
+
+
+def test_build_result_keeps_table_location_fields():
+    hit = make_hit(0.9)
+    hit.update({"page": 0, "sheet": "实验数据", "row": "7"})
+    result = RagService.build_result("答案 [1]", [hit])
+    assert result.sources[0]["sheet"] == "实验数据"
+    assert result.sources[0]["row"] == "7"
+    context = DummyRag(FakeDB([]), Settings())._build_context([hit])
+    assert "工作表 实验数据" in context
+    assert "第 7 行" in context
+
+
+def test_generate_passes_dialogue_history_to_llm_and_roles_are_ordered():
+    db = FakeDB([make_hit(0.9)])
+    rag = DummyRag(db, Settings(score_threshold=0.5, llm_model="fake-model"))
+    sent = []
+
+    class Completions:
+        def create(self, **kwargs):
+            sent.append(kwargs)
+            return type(
+                "Resp",
+                (),
+                {
+                    "choices": [
+                        type(
+                            "Choice",
+                            (),
+                            {"message": type("Msg", (), {"content": "继续回答 [1]"})()},
+                        )()
+                    ]
+                },
+            )()
+
+    rag._llm_client = type(
+        "Client", (), {"chat": type("Chat", (), {"completions": Completions()})()}
+    )()
+
+    # 第一轮无历史：system + user
+    rag.generate("什么是 RAG？", [make_hit(0.9)], "你是助教")
+    first_messages = sent[-1]["messages"]
+    assert [m["role"] for m in first_messages] == ["system", "user"]
+    assert "【问题】\n什么是 RAG？" in first_messages[-1]["content"]
+    assert "只回答最后一个" not in first_messages[-1]["content"]
+
+    # 追问带历史：system、历史说明、user/assistant 历史、最后当前问题
+    history = [
+        {"role": "user", "content": "什么是 RAG？"},
+        {"role": "assistant", "content": "RAG 是检索增强生成 [1]"},
+    ]
+    rag.generate("还是没懂", [make_hit(0.9)], "你是助教", history=history)
+    messages = sent[-1]["messages"]
+    assert messages[0]["role"] == "system"
+    assert "【历史对话】" in messages[1]["content"]
+    assert messages[2:4] == history
+    assert messages[-1]["role"] == "user"
+    assert "【参考资料】" in messages[-1]["content"]
+    assert "【问题】\n还是没懂" in messages[-1]["content"]
+    assert "只回答最后一个【问题】" in messages[-1]["content"]

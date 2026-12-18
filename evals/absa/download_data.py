@@ -42,7 +42,11 @@ def main() -> None:
         type=Path,
         default=Path(__file__).resolve().parent / "data" / "raw",
     )
-    parser.add_argument("--proxy", default=None, help="例如 http://127.0.0.1:7897")
+    parser.add_argument(
+        "--proxy",
+        default=None,
+        help="可选；仅当网络需要时显式填写本机代理，例如 http://127.0.0.1:7890（按你的代理端口修改）。默认不设置代理。",
+    )
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
 

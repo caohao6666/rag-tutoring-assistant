@@ -1,7 +1,17 @@
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
 from app.config import Settings
 from app.learning_state import LearningStateAnalyzer
 from app.sessions import SessionRepository
-from app.tutoring import NO_HIT_TUTOR_ANSWER, TutoringService, rewrite_retrieval_query
+from app.tutoring import (
+    NO_HIT_TUTOR_ANSWER,
+    TutoringService,
+    build_dialogue_messages,
+    rewrite_retrieval_query,
+)
 
 
 class FakeRag:
@@ -10,15 +20,17 @@ class FakeRag:
         self.search_calls = []
         self.questions = []
         self.system_prompts = []
+        self.histories = []
         self.answer = "别急，我们分步来看 [1]"
 
     def search(self, query, collection_name=None, k=None):
         self.search_calls.append({"query": query, "collection_name": collection_name, "k": k})
         return list(self.hits)[: k or len(self.hits)]
 
-    def generate(self, question, hits, system_prompt):
+    def generate(self, question, hits, system_prompt, history=None):
         self.questions.append(question)
         self.system_prompts.append(system_prompt)
+        self.histories.append(history)
         return self.answer
 
 
@@ -214,3 +226,98 @@ def test_tutoring_answer_removes_citations_outside_retrieved_sources(tmp_path):
     assert "[1]" in reply["answer"]
     assert "[2]" not in reply["answer"]
     assert "引用来源" not in reply["answer"]
+
+
+def test_new_self_contained_question_is_not_polluted_by_history(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    first = tutor.chat("什么是注意力机制？")
+    reply = tutor.chat("余弦相似度是什么意思？", session_id=first["session_id"])
+
+    assert reply["retrieval_query"] == "余弦相似度是什么意思？"
+    assert retriever.search_calls[-1]["query"] == "余弦相似度是什么意思？"
+    assert "注意力" not in reply["retrieval_query"]
+
+
+def test_followup_generation_includes_recent_dialogue_history(tmp_path):
+    tutor, retriever, _ = make_tutor(tmp_path, [hit()])
+    first = tutor.chat("什么是注意力机制？")
+    second = tutor.chat("还是没懂", session_id=first["session_id"])
+
+    history = retriever.histories[-1]
+    assert history is not None
+    assert [m["role"] for m in history] == ["user", "assistant"]
+    assert history[0]["content"] == "什么是注意力机制？"
+    assert history[1]["content"] == first["answer"]
+    # 发给模型的当前问题仍是学生原话，历史只作上下文
+    assert retriever.questions[-1] == "还是没懂"
+    assert second["answer"].startswith("别急")
+
+
+def test_dialogue_history_window_and_anchor_and_char_budget():
+    history = [
+        {"user": f"第{i}轮问题", "answer": f"第{i}轮回答"} for i in range(1, 7)
+    ]
+    messages = build_dialogue_messages(history, max_turns=3, max_chars=2400)
+    assert [m["content"] for m in messages if m["role"] == "user"] == [
+        "第4轮问题",
+        "第5轮问题",
+        "第6轮问题",
+    ]
+    # 锚点不在最近窗口时额外保留锚点轮
+    with_anchor = build_dialogue_messages(
+        history, max_turns=2, max_chars=2400, anchor="第1轮问题"
+    )
+    user_contents = [m["content"] for m in with_anchor if m["role"] == "user"]
+    assert user_contents[0] == "第1轮问题"
+    assert user_contents[-1] == "第6轮问题"
+
+    long_history = [
+        {
+            "user": "很长的问题" * 100,
+            "answer": "很长的回答" * 500,
+        }
+        for _ in range(4)
+    ]
+    bounded = build_dialogue_messages(long_history, max_turns=4, max_chars=500)
+    assert bounded
+    assert sum(len(m["content"]) for m in bounded) <= 500
+    assert bounded[-1]["role"] == "assistant"
+    assert all(len(m["content"]) <= 600 for m in bounded)
+
+
+def test_concurrent_chat_does_not_lose_turns(tmp_path):
+    tutor, _, _ = make_tutor(tmp_path, [hit()])
+    first = tutor.chat("什么是 RAG？")
+    sid = first["session_id"]
+    questions = [f"第{i}个追问是什么？" for i in range(2, 10)]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        replies = list(pool.map(lambda q: tutor.chat(q, session_id=sid), questions))
+
+    session = tutor.history(sid)
+    assert len(session["turns"]) == 1 + len(questions)
+    stored_users = [t["user"] for t in session["turns"]]
+    assert set(questions) <= set(stored_users)
+    assert sorted(r["turn_index"] for r in replies) == list(range(2, 10))
+    assert set(stored_users) == {"什么是 RAG？", *questions}
+
+
+def test_session_atomic_save_keeps_old_file_and_cleans_temp(tmp_path, monkeypatch):
+    settings = Settings(session_dir=tmp_path / "sessions", learner_state_mode="rule")
+    repo = SessionRepository(settings)
+    session = repo.get_or_create()
+    repo.save(session)
+    sid = session["session_id"]
+
+    latest = repo.get(sid)
+    latest["turns"].append({"user": "这条不应写入磁盘", "answer": "x"})
+
+    def fail_replace(src, dst):
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr(os, "replace", fail_replace)
+    with pytest.raises(OSError):
+        repo.save(latest)
+
+    assert repo.get(sid)["turns"] == []
+    assert [p for p in (tmp_path / "sessions").iterdir() if p.name.endswith(".tmp")] == []

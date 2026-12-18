@@ -1,8 +1,11 @@
-"""命令行问答脚本。
+"""命令行问答脚本（读取 .env，直接调用 RagService，不经过 Flask/API_TOKEN）。
 
 用法：
     python scripts/ask.py "什么是 RAG？"
     python scripts/ask.py "什么是 RAG？" --collection my_docs --k 5
+
+依赖 .env 中的模型配置；VECTOR_BACKEND 决定使用 local 还是 milvus 索引。
+不启动 Web 服务时无需设置 API_TOKEN。
 """
 
 from __future__ import annotations
@@ -19,7 +22,10 @@ from app.rag import RagService
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="向知识库提问")
+    parser = argparse.ArgumentParser(
+        description="向知识库提问（读取 .env / 环境变量，不经过 Web API）",
+        epilog="示例：python scripts/ask.py \"什么是 RAG？\" --collection my_docs --k 5",
+    )
     parser.add_argument("question", help="问题文本")
     parser.add_argument("--collection", default=None, help="集合名称（默认取 .env 中的 COLLECTION_NAME）")
     parser.add_argument("--k", type=int, default=None, help="检索片段数量")

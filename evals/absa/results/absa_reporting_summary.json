@@ -1,0 +1,840 @@
+{
+  "schema_version": 1,
+  "v2_label_filter": {
+    "seeds": {
+      "42": {
+        "file": "absa_eval_v2.json",
+        "num_examples_per_variant": 100,
+        "retrieval": {
+          "avg_retrieved": 5.0,
+          "avg_kept": 3.91,
+          "filter_keep_rate": 0.782,
+          "full_aspect_match_rate": 0.632,
+          "filtered_aspect_match_rate": 0.7953964194373402,
+          "empty_after_filter": 0
+        },
+        "variants": {
+          "no_rag": {
+            "accuracy": 0.8,
+            "macro_f1": 0.5170386904761906,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "filtered_rag": {
+            "accuracy": 0.77,
+            "macro_f1": 0.5032867985904039,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.91,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_guard": {
+            "accuracy": 0.79,
+            "macro_f1": 0.5126320346320347,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.91,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_unlabeled": {
+            "accuracy": 0.79,
+            "macro_f1": 0.5014892885783022,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.91,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_top3_unlabeled": {
+            "accuracy": 0.79,
+            "macro_f1": 0.5014892885783022,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.69,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          },
+          "strict_aspect_unlabeled": {
+            "accuracy": 0.8,
+            "macro_f1": 0.5199281527698998,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.5,
+            "zero_reference_count": 33,
+            "max_references": 5,
+            "nonempty_reference_rate": 0.67
+          }
+        },
+        "paired_vs_no_rag": {
+          "filtered_rag": {
+            "paired_examples": 100,
+            "both_correct": 76,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 4,
+            "both_wrong": 19,
+            "accuracy_delta_vs_no_rag": -0.03
+          },
+          "filtered_guard": {
+            "paired_examples": 100,
+            "both_correct": 77,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 3,
+            "both_wrong": 18,
+            "accuracy_delta_vs_no_rag": -0.01
+          },
+          "filtered_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 78,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 2,
+            "both_wrong": 19,
+            "accuracy_delta_vs_no_rag": -0.01
+          },
+          "filtered_top3_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 78,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 2,
+            "both_wrong": 19,
+            "accuracy_delta_vs_no_rag": -0.01
+          },
+          "strict_aspect_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 79,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 1,
+            "both_wrong": 19,
+            "accuracy_delta_vs_no_rag": 0.0
+          }
+        }
+      },
+      "7": {
+        "file": "absa_eval_v2_seed7.json",
+        "num_examples_per_variant": 100,
+        "retrieval": {
+          "avg_retrieved": 5.0,
+          "avg_kept": 3.74,
+          "filter_keep_rate": 0.748,
+          "full_aspect_match_rate": 0.588,
+          "filtered_aspect_match_rate": 0.7807486631016043,
+          "empty_after_filter": 0
+        },
+        "variants": {
+          "no_rag": {
+            "accuracy": 0.87,
+            "macro_f1": 0.5730730730730731,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "filtered_rag": {
+            "accuracy": 0.84,
+            "macro_f1": 0.5386243386243386,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.74,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_guard": {
+            "accuracy": 0.9,
+            "macro_f1": 0.6022395487723955,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.74,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_unlabeled": {
+            "accuracy": 0.89,
+            "macro_f1": 0.5892594129661727,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.74,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "strict_aspect_unlabeled": {
+            "accuracy": 0.89,
+            "macro_f1": 0.5931733746130031,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.38,
+            "zero_reference_count": 32,
+            "max_references": 5,
+            "nonempty_reference_rate": 0.68
+          }
+        },
+        "paired_vs_no_rag": {
+          "filtered_rag": {
+            "paired_examples": 100,
+            "both_correct": 83,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 4,
+            "both_wrong": 12,
+            "accuracy_delta_vs_no_rag": -0.03
+          },
+          "filtered_guard": {
+            "paired_examples": 100,
+            "both_correct": 85,
+            "variant_only_correct": 5,
+            "no_rag_only_correct": 2,
+            "both_wrong": 8,
+            "accuracy_delta_vs_no_rag": 0.03
+          },
+          "filtered_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 86,
+            "variant_only_correct": 3,
+            "no_rag_only_correct": 1,
+            "both_wrong": 10,
+            "accuracy_delta_vs_no_rag": 0.02
+          },
+          "strict_aspect_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 87,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 0,
+            "both_wrong": 11,
+            "accuracy_delta_vs_no_rag": 0.02
+          }
+        }
+      },
+      "123": {
+        "file": "absa_eval_v2_seed123.json",
+        "num_examples_per_variant": 100,
+        "retrieval": {
+          "avg_retrieved": 5.0,
+          "avg_kept": 3.59,
+          "filter_keep_rate": 0.718,
+          "full_aspect_match_rate": 0.628,
+          "filtered_aspect_match_rate": 0.871866295264624,
+          "empty_after_filter": 0
+        },
+        "variants": {
+          "no_rag": {
+            "accuracy": 0.85,
+            "macro_f1": 0.5507303077725614,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "filtered_rag": {
+            "accuracy": 0.83,
+            "macro_f1": 0.5155560568463794,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.59,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_guard": {
+            "accuracy": 0.8,
+            "macro_f1": 0.45233585858585856,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.59,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "filtered_unlabeled": {
+            "accuracy": 0.85,
+            "macro_f1": 0.5593584656084656,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 3.59,
+            "zero_reference_count": 0,
+            "max_references": 5,
+            "nonempty_reference_rate": 1.0
+          },
+          "strict_aspect_unlabeled": {
+            "accuracy": 0.85,
+            "macro_f1": 0.5593584656084656,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.3,
+            "zero_reference_count": 28,
+            "max_references": 5,
+            "nonempty_reference_rate": 0.72
+          }
+        },
+        "paired_vs_no_rag": {
+          "filtered_rag": {
+            "paired_examples": 100,
+            "both_correct": 82,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 3,
+            "both_wrong": 14,
+            "accuracy_delta_vs_no_rag": -0.02
+          },
+          "filtered_guard": {
+            "paired_examples": 100,
+            "both_correct": 80,
+            "variant_only_correct": 0,
+            "no_rag_only_correct": 5,
+            "both_wrong": 15,
+            "accuracy_delta_vs_no_rag": -0.05
+          },
+          "filtered_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 83,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 2,
+            "both_wrong": 13,
+            "accuracy_delta_vs_no_rag": 0.0
+          },
+          "strict_aspect_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 83,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 2,
+            "both_wrong": 13,
+            "accuracy_delta_vs_no_rag": 0.0
+          }
+        }
+      }
+    },
+    "mean_by_variant": {
+      "filtered_guard": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.83,
+        "macro_f1_mean": 0.5224,
+        "avg_references_mean": 3.7467,
+        "zero_reference_count_mean": 0
+      },
+      "filtered_rag": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.8133,
+        "macro_f1_mean": 0.5192,
+        "avg_references_mean": 3.7467,
+        "zero_reference_count_mean": 0
+      },
+      "filtered_top3_unlabeled": {
+        "available_seeds": [
+          42
+        ],
+        "num_seeds": 1,
+        "accuracy_mean": 0.79,
+        "macro_f1_mean": 0.5015,
+        "avg_references_mean": 2.69,
+        "zero_reference_count_mean": 0
+      },
+      "filtered_unlabeled": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.8433,
+        "macro_f1_mean": 0.55,
+        "avg_references_mean": 3.7467,
+        "zero_reference_count_mean": 0
+      },
+      "no_rag": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.84,
+        "macro_f1_mean": 0.5469,
+        "avg_references_mean": 0.0,
+        "zero_reference_count_mean": 100
+      },
+      "strict_aspect_unlabeled": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.8467,
+        "macro_f1_mean": 0.5575,
+        "avg_references_mean": 2.3933,
+        "zero_reference_count_mean": 31
+      }
+    },
+    "seed_sample_overlap": {
+      "7_vs_42": 8,
+      "7_vs_123": 7,
+      "42_vs_123": 11
+    },
+    "union_unique_examples": 274,
+    "notes": [
+      "三个 seed 各抽 100 条但样本有重叠，不应当作 300 条独立样本。",
+      "filtered_top3_unlabeled 只出现在 seed 42；其均值只基于可用 seed，不能与其他三 seed 均值直接横比。",
+      "strict_aspect_unlabeled 经常没有参考样例；其参考条数与非标签观点词实验是不同概念。"
+    ]
+  },
+  "pilot_vs_v2": {
+    "description": "seed42 pilot100 的 filtered_rag（标签过滤/旧提示）与 v2 filtered_rag 对比",
+    "pilot": {
+      "accuracy": 0.78,
+      "macro_f1": 0.5138813112369002
+    },
+    "v2": {
+      "accuracy": 0.77,
+      "macro_f1": 0.5032867985904039
+    },
+    "num_prediction_differences": 1,
+    "differences": [
+      {
+        "example_id": "36072604#1106889#0#1",
+        "gold": "negative",
+        "pilot_prediction": "negative",
+        "v2_prediction": "neutral"
+      }
+    ],
+    "note": "只有 1/100 条不同，二者差异不能解释为稳定提升或复现。"
+  },
+  "nonlabel": {
+    "seeds": {
+      "42": {
+        "file": "absa_nonlabel_pilot100.json",
+        "lexicon": {
+          "num_entries": 224,
+          "num_aspects": 1208,
+          "avg_entries_per_aspect": 0.1854,
+          "aspect_match_rate": 0.57,
+          "global_fallback_rate": 0.43,
+          "empty_knowledge_rate": 0.0
+        },
+        "variants": {
+          "no_rag": {
+            "accuracy": 0.8,
+            "macro_f1": 0.5170386904761906,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "unlabeled_examples": {
+            "accuracy": 0.79,
+            "macro_f1": 0.5014892885783022,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.69,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          },
+          "opinion_knowledge": {
+            "accuracy": 0.82,
+            "macro_f1": 0.5484684079124256,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "opinion_knowledge_plus_unlabeled": {
+            "accuracy": 0.79,
+            "macro_f1": 0.5014892885783022,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.69,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          }
+        },
+        "paired_vs_no_rag": {
+          "unlabeled_examples": {
+            "paired_examples": 100,
+            "both_correct": 78,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 2,
+            "both_wrong": 19,
+            "accuracy_delta_vs_no_rag": -0.01
+          },
+          "opinion_knowledge": {
+            "paired_examples": 100,
+            "both_correct": 80,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 0,
+            "both_wrong": 18,
+            "accuracy_delta_vs_no_rag": 0.02
+          },
+          "opinion_knowledge_plus_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 77,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 3,
+            "both_wrong": 18,
+            "accuracy_delta_vs_no_rag": -0.01
+          }
+        }
+      },
+      "7": {
+        "file": "absa_nonlabel_seed7.json",
+        "lexicon": {
+          "num_entries": 224,
+          "num_aspects": 1208,
+          "avg_entries_per_aspect": 0.1854,
+          "aspect_match_rate": 0.62,
+          "global_fallback_rate": 0.38,
+          "empty_knowledge_rate": 0.0
+        },
+        "variants": {
+          "no_rag": {
+            "accuracy": 0.87,
+            "macro_f1": 0.5730730730730731,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "unlabeled_examples": {
+            "accuracy": 0.87,
+            "macro_f1": 0.5694969040247678,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.65,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          },
+          "opinion_knowledge": {
+            "accuracy": 0.87,
+            "macro_f1": 0.574985754985755,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "opinion_knowledge_plus_unlabeled": {
+            "accuracy": 0.87,
+            "macro_f1": 0.5731601731601731,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.65,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          }
+        },
+        "paired_vs_no_rag": {
+          "unlabeled_examples": {
+            "paired_examples": 100,
+            "both_correct": 86,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 1,
+            "both_wrong": 12,
+            "accuracy_delta_vs_no_rag": 0.0
+          },
+          "opinion_knowledge": {
+            "paired_examples": 100,
+            "both_correct": 85,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 2,
+            "both_wrong": 11,
+            "accuracy_delta_vs_no_rag": 0.0
+          },
+          "opinion_knowledge_plus_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 83,
+            "variant_only_correct": 4,
+            "no_rag_only_correct": 4,
+            "both_wrong": 9,
+            "accuracy_delta_vs_no_rag": 0.0
+          }
+        }
+      },
+      "123": {
+        "file": "absa_nonlabel_seed123.json",
+        "lexicon": {
+          "num_entries": 224,
+          "num_aspects": 1208,
+          "avg_entries_per_aspect": 0.1854,
+          "aspect_match_rate": 0.57,
+          "global_fallback_rate": 0.43,
+          "empty_knowledge_rate": 0.0
+        },
+        "variants": {
+          "no_rag": {
+            "accuracy": 0.85,
+            "macro_f1": 0.5507303077725614,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "unlabeled_examples": {
+            "accuracy": 0.84,
+            "macro_f1": 0.5396680666077217,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.62,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          },
+          "opinion_knowledge": {
+            "accuracy": 0.84,
+            "macro_f1": 0.5355477855477856,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 0.0,
+            "zero_reference_count": 100,
+            "max_references": 0,
+            "nonempty_reference_rate": 0.0
+          },
+          "opinion_knowledge_plus_unlabeled": {
+            "accuracy": 0.81,
+            "macro_f1": 0.46234885309123047,
+            "invalid_predictions": 0,
+            "num_examples": 100,
+            "avg_references": 2.62,
+            "zero_reference_count": 0,
+            "max_references": 3,
+            "nonempty_reference_rate": 1.0
+          }
+        },
+        "paired_vs_no_rag": {
+          "unlabeled_examples": {
+            "paired_examples": 100,
+            "both_correct": 82,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 3,
+            "both_wrong": 13,
+            "accuracy_delta_vs_no_rag": -0.01
+          },
+          "opinion_knowledge": {
+            "paired_examples": 100,
+            "both_correct": 83,
+            "variant_only_correct": 1,
+            "no_rag_only_correct": 2,
+            "both_wrong": 14,
+            "accuracy_delta_vs_no_rag": -0.01
+          },
+          "opinion_knowledge_plus_unlabeled": {
+            "paired_examples": 100,
+            "both_correct": 79,
+            "variant_only_correct": 2,
+            "no_rag_only_correct": 6,
+            "both_wrong": 13,
+            "accuracy_delta_vs_no_rag": -0.04
+          }
+        }
+      }
+    },
+    "mean_by_variant": {
+      "no_rag": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.84,
+        "macro_f1_mean": 0.5469,
+        "avg_references_mean": 0.0,
+        "zero_reference_count_mean": 100
+      },
+      "opinion_knowledge": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.8433,
+        "macro_f1_mean": 0.553,
+        "avg_references_mean": 0.0,
+        "zero_reference_count_mean": 100
+      },
+      "opinion_knowledge_plus_unlabeled": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.8233,
+        "macro_f1_mean": 0.5123,
+        "avg_references_mean": 2.6533,
+        "zero_reference_count_mean": 0
+      },
+      "unlabeled_examples": {
+        "available_seeds": [
+          42,
+          7,
+          123
+        ],
+        "num_seeds": 3,
+        "accuracy_mean": 0.8333,
+        "macro_f1_mean": 0.5369,
+        "avg_references_mean": 2.6533,
+        "zero_reference_count_mean": 0
+      }
+    },
+    "lexicon_audit": {
+      "num_aspects": 1208,
+      "num_entries": 224,
+      "num_distinct_aspects_with_entries": 81,
+      "aspect_coverage_rate": 0.0671,
+      "global_entry_count": 107,
+      "lookup_default_max_words_per_polarity": 6,
+      "build_max_words_per_polarity_arg": 8,
+      "lexicon_word_count": 6786,
+      "note": "build 阶段保留每个 aspect+极性最多 8 个词，但 run_nonlabel_eval 调用 kb.lookup(aspect) 未传参，实际提示中每个极性最多 6 个词。"
+    },
+    "notes": [
+      "观点词来自训练文本共现统计+公开词级情感词典，不使用 ABSA 样本标签；unlabeled_examples 也不使用参考样本的标签。",
+      "词典很稀疏，存在 global fallback；非标签组略降/接近 No-RAG，不能宣称显著提升。"
+    ]
+  },
+  "full_label_filter": {
+    "metrics": {
+      "no_rag": {
+        "accuracy": 0.8500881834215167,
+        "macro_f1": 0.5614390411263765,
+        "invalid_predictions": 0
+      },
+      "full_rag": {
+        "accuracy": 0.8430335097001763,
+        "macro_f1": 0.5539051027461623,
+        "invalid_predictions": 0
+      },
+      "filtered_rag": {
+        "accuracy": 0.8395061728395061,
+        "macro_f1": 0.5488541704316815,
+        "invalid_predictions": 0
+      }
+    },
+    "pairwise_prediction_differences": {
+      "no_rag_vs_full_rag": {
+        "num_prediction_differences": 41,
+        "gold_distribution": {
+          "conflict": 1,
+          "negative": 6,
+          "neutral": 23,
+          "positive": 11
+        }
+      },
+      "no_rag_vs_filtered_rag": {
+        "num_prediction_differences": 46,
+        "gold_distribution": {
+          "conflict": 1,
+          "negative": 5,
+          "neutral": 29,
+          "positive": 11
+        }
+      },
+      "full_rag_vs_filtered_rag": {
+        "num_prediction_differences": 20,
+        "gold_distribution": {
+          "negative": 3,
+          "neutral": 15,
+          "positive": 2
+        }
+      }
+    },
+    "no_rag_vs_filtered_rag_changed_gold_distribution": {
+      "conflict": 1,
+      "negative": 5,
+      "neutral": 29,
+      "positive": 11
+    },
+    "any_mode_disagreement": {
+      "num_examples": 53,
+      "gold_distribution": {
+        "conflict": 1,
+        "negative": 7,
+        "neutral": 33,
+        "positive": 12
+      }
+    },
+    "note": "全量 1134 条，qwen2.5:7b；RAG 没有超过 No-RAG，是负结果而非提升。"
+  },
+  "bert": {
+    "runs": {
+      "standard": {
+        "file": "absa_bert_standard.json",
+        "accuracy": 0.7998236331569665,
+        "macro_f1": 0.5230566323495576,
+        "config": {
+          "model_name": "bert-base-uncased",
+          "device": "cuda",
+          "epochs": 3,
+          "batch_size": 16,
+          "lr": 2e-05,
+          "max_length": 128,
+          "class_weights": "none",
+          "seed": 42,
+          "num_train": 3693,
+          "num_test": 1134,
+          "test_total": 1134,
+          "limit": 0
+        }
+      },
+      "balanced": {
+        "file": "absa_bert_balanced.json",
+        "accuracy": 0.7716049382716049,
+        "macro_f1": 0.5817063077325818,
+        "config": {
+          "model_name": "bert-base-uncased",
+          "device": "cuda",
+          "epochs": 3,
+          "batch_size": 16,
+          "lr": 2e-05,
+          "max_length": 128,
+          "class_weights": "balanced",
+          "seed": 42,
+          "num_train": 3693,
+          "num_test": 1134,
+          "test_total": 1134,
+          "limit": 0
+        }
+      }
+    },
+    "note": "单 seed=42、固定超参、3 epoch、max_length=128 的 BERT 微调基线，不是上界；与 LLM 的差异只是点估计，没有置信区间。"
+  },
+  "global_notes": [
+    "本文件由已有结果 JSON 离线汇总，未调用任何模型，未修改历史原始结果。",
+    "历史结果文件中的 config 仍保留旧绝对路径，本汇总不包含本机绝对路径。",
+    "所有数值为历史结果；若修改提示/采样/判分代码后未重跑，不得把这些数字当作新结果。"
+  ]
+}
