@@ -19,6 +19,8 @@ openpyxl==3.1.5
 
 # Evaluation / discriminative baselines
 scikit-learn>=1.4,<2
+# Optional BERT baseline (large download, install separately):
+#   pip install torch transformers
 
 # Tests
 pytest==8.3.3

@@ -10,7 +10,7 @@
 4. **可插拔的 RAG 基础设施**：直接使用 `pymilvus` + `openai` SDK，不依赖 LangChain；本地 JSON 与 Milvus 后端可切换，支持同名文档覆盖更新、引用溯源和拒答。
 5. **可复现的工程实现**：62 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
 6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，并进一步检验去标签、提示约束、严格方面过滤等知识过滤策略对方面级情感分类的影响。
-7. **判别式基线对照**：在同一数据划分上补充 TF-IDF + 逻辑回归 / 线性 SVM 基线，与 LLM 的 No-RAG / RAG 结果做受控比较。
+7. **判别式基线对照**：在同一数据划分上补充 TF-IDF + 逻辑回归 / 线性 SVM 与 BERT 微调基线，与 LLM 的 No-RAG / RAG 结果做受控比较。
 
 ## 功能
 
@@ -61,7 +61,8 @@ rag-kb-assistant/
 │       ├── data.py / retrieval.py / prompting.py
 │       ├── run_absa_eval.py   # 第一轮：No-RAG / Full-RAG / Filtered-RAG
 │       ├── run_absa_v2.py     # 第二轮：去标签 / 提示约束 / 严格方面过滤
-│       └── run_baselines.py   # 判别式基线：TF-IDF + LR / LinearSVC
+│       ├── run_baselines.py   # 判别式基线：TF-IDF + LR / LinearSVC
+│       └── run_bert_baseline.py # 判别式上界：BERT 句对微调
 ├── tests/                     # pytest 单元测试（不需要 Milvus 和 API Key）
 ├── docker-compose.yml         # Milvus standalone（etcd + minio + milvus）
 ├── requirements.txt
@@ -183,7 +184,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 引用与拒答 | 回答带 `[编号]`，返回 sources、score、confidence；无命中时不调用 LLM；生成后剔除超出实际来源范围的引用编号和尾部重复来源列表 | 让来源可追溯、拒答可检查，避免模型编造引用 |
 | 向量存储 | 默认本地 JSON，可切换 Milvus HNSW | 无 Docker 也能跑通，同时支持真实向量库 |
 | 多轮交互 | 会话持久化，状态、策略、检索改写写入 turn | 便于复现分析与后续评测 |
-| 测试与评测 | 60 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
+| 测试与评测 | 62 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
 | 本机模型服务 | 回环地址（localhost/127.0.0.1）统一绕过系统代理 | 开启 Clash 等系统代理时访问本机 Ollama 不会返回 502 |
 
 ## 评测结果
@@ -202,6 +203,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | RAG-ABSA（SemEval-2014 Restaurant，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | No-RAG 0.8501 / 0.5614；Full-RAG 0.8430 / 0.5539；Filtered-RAG 0.8395 / 0.5489 |
 | RAG-ABSA 第二轮（3 个 seed 各 100 条） | 300 条抽样测试样例 | Accuracy / Macro-F1 | No-RAG 0.8400 / 0.5469；Filtered-RAG 0.8133 / 0.5192；去标签 0.8433 / 0.5500；严格方面去标签 0.8467 / 0.5575 |
 | ABSA 判别式基线（TF-IDF + LR/SVM，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | 最佳 Accuracy 0.7257 / 0.4248（word+char LR）；最佳 Macro-F1 0.7028 / 0.5194（balanced LR） |
+| ABSA 判别式上界（BERT 微调，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | 标准 0.7998 / 0.5231；类别加权 0.7716 / 0.5817 |
 
 ### 检索评测
 
@@ -294,7 +296,21 @@ Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 
 
 - 最佳判别式 Accuracy 为 0.7257，低于 LLM No-RAG 的 0.8501（约 12.4 个百分点）；最佳判别式 Macro-F1 为 0.5194，也低于 LLM 的 0.5614（约 4.2 个百分点）。
 - balanced 权重能显著提升少数类（尤其 conflict）F1，但以牺牲 Accuracy 为代价；LLM 在 positive / negative / neutral 三类上均更高，但在 conflict 上仍为 0。
-- 这说明 LLM 的 No-RAG 优势并非任务过于简单，RAG 目前还没有在这套设置下超过同模型 No-RAG 与经典判别式基线。当前环境未安装 PyTorch / transformers，也未做 BERT 微调，后续可补作更强的判别式上界。结果文件：`evals/absa/results/absa_baselines.json`。
+- 这说明 LLM 的 No-RAG 优势并非任务过于简单，RAG 目前还没有在这套设置下超过同模型 No-RAG 与经典判别式基线。结果文件：`evals/absa/results/absa_baselines.json`。
+
+#### BERT 微调基线
+
+使用 `bert-base-uncased` 做句对分类：输入为 `[CLS] review text [SEP] aspect [SEP]`，在全量训练集上训练 3 个 epoch（batch size 16、lr 2e-5、max_length 128、seed 42），在相同 1134 条测试集上评估；`balanced` 版本仅在 CrossEntropyLoss 上加入类别权重。模型没有使用方面词掩码或辅助句子对，属于标准 BERT 句子对分类基线。
+
+| 模型 | Accuracy | Macro-F1 | positive F1 | negative F1 | neutral F1 | conflict F1 |
+|---|---|---|---|---|---|---|
+| BERT-base（标准） | **0.7998** | 0.5231 | 0.8930 | 0.7548 | 0.4444 | 0.0000 |
+| BERT-base（balanced） | 0.7716 | **0.5817** | 0.8762 | 0.7413 | 0.5175 | 0.1918 |
+
+- BERT 标准版 Accuracy 为 0.7998，低于 LLM No-RAG（0.8501）但高于 TF-IDF 最佳值（0.7257）；Macro-F1 为 0.5231，与 LLM No-RAG（0.5614）仍有差距。
+- 类别加权版把 Macro-F1 提升到 0.5817，超过 LLM No-RAG 的 0.5614 和 TF-IDF balanced 的 0.5194，但 Accuracy 降至 0.7716；代价是 conflict 召回升到 0.5（仅 14 条样本），但 positive / neutral 的精确率下降。
+- 结果说明「更大的预训练模型 + 微调」并不自动优于 zero-shot LLM：本设置下标准 BERT 与 LLM 仍有差距，类别加权可以换取更高的宏平均 F1。由于 BERT 输入是完整句子对，没有显式进行方面词定位或方面掩码，且只训练了单一 seed，这仍属于基线对照，不是严格的模型能力定论。结果文件：`absa_bert_standard.json`、`absa_bert_balanced.json`。
+- 运行需要可选的大体积依赖：`pip install torch transformers`（需要 GPU 时安装对应 CUDA 版本）。若当前 Python 环境中没有安装 `torch` 而系统 Python 已有可用 `torch`，可在本机用系统 Python + 将虚拟环境 site-packages 加入 `PYTHONPATH` 运行；同时建议设置 `USE_TF=0 TRANSFORMERS_NO_TF=1`，避免 transformers 可选导入到与 NumPy 2 不兼容的系统 TensorFlow。
 
 ### 复现命令
 
@@ -310,6 +326,10 @@ python evals/absa/run_absa_eval.py --limit 100 --seed 42   # 第一轮小样本�
 python evals/absa/run_absa_eval.py --limit 0               # 第一轮全量测试，需可用 LLM
 python evals/absa/run_absa_v2.py --limit 100 --seed 42     # 第二轮：去标签 / guard / 严格方面对照
 python evals/absa/run_baselines.py                         # TF-IDF + LR / SVM 判别式基线
+python evals/absa/run_bert_baseline.py --class-weights none \
+  --output evals/absa/results/absa_bert_standard.json      # BERT 微调（标准）
+python evals/absa/run_bert_baseline.py --class-weights balanced \
+  --output evals/absa/results/absa_bert_balanced.json      # BERT 微调（类别加权）
 ```
 
 ### 局限与待补充
@@ -319,13 +339,14 @@ python evals/absa/run_baselines.py                         # TF-IDF + LR / SVM �
 - 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
 - 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
 - ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且两轮 LLM 实验都只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置。第二轮为 3 × 100 条抽样的探索性结果，且各模式间差异多在 1–2 条样本量级，尚需更多模型与全量测试验证。
-- 判别式基线目前只覆盖 TF-IDF + 逻辑回归 / 线性 SVM，未包含 BERT 微调；当前开发环境没有 PyTorch / transformers 与 GPU，BERT 基线留待后续补充。
+- BERT 基线只训练了单一 seed 的 `bert-base-uncased`（3 epoch），未做超参搜索、方面词掩码或跨模型验证；与 LLM 的结果来自同一数据划分与同一测试集，但训练/推理环境不同（本地 Ollama vs GPU 微调）。
+- 当前 LLM 与 RAG-ABSA 实验主要使用单一 `qwen2.5:7b` 模型；BERT 标准版未超过 LLM，类别加权版以 Accuracy 换 Macro-F1，后续仍需更多模型与更强基线的公平对比。
 
 ## 后续工作
 
 - 向量检索 + BM25 关键词检索，用 RRF 融合结果
 - 接入 rerank 模型，对 Top-K 结果二次排序
-- 在已完成的 RAG-ABSA 对照与 TF-IDF 基线基础上，补充 BERT 微调基线并探索非标签知识（方面级观点词/情感词典、解释性证据）的受控对比
+- 在已完成的 RAG-ABSA 对照、TF-IDF 基线与 BERT 微调基线基础上，探索非标签知识（方面级观点词/情感词典、解释性证据）的受控对比
 - 扫描版 PDF 接入 OCR、目录增量同步
 
 ## 参考与致谢
