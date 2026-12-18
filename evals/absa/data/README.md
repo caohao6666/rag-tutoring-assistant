@@ -15,3 +15,5 @@ python evals/absa/download_data.py --proxy http://127.0.0.1:7897
 ```
 
 下载后文件位于 `evals/absa/data/raw/`，该目录已加入 `.gitignore`。
+
+第三轮非标签知识实验额外使用 `opinion_lexicon/` 下的 Bing Liu 公开英文观点词典（positive/negative 词表），说明见 `opinion_lexicon/README.md`。该词典可以随仓库分发，训练/测试标签不会从中泄露。

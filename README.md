@@ -8,8 +8,8 @@
 2. **多轮检索改写与主题锚定**：短追问或含指代词的输入会拼回上一轮主题；连续困惑时锚定原始问题，避免检索查询被“还是没懂”这类元话语带偏。
 3. **自适应检索与策略生成**：困惑 / 挫败状态下扩大召回宽度，并按状态选择 `clarify` / `step_by_step` / `encourage` / `deepen` / `normal` 教学指令。
 4. **可插拔的 RAG 基础设施**：直接使用 `pymilvus` + `openai` SDK，不依赖 LangChain；本地 JSON 与 Milvus 后端可切换，支持同名文档覆盖更新、引用溯源和拒答。
-5. **可复现的工程实现**：62 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
-6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，并进一步检验去标签、提示约束、严格方面过滤等知识过滤策略对方面级情感分类的影响。
+5. **可复现的工程实现**：67 个单元测试与离线评测脚本（无需外部服务）；提供 Flask REST API、命令行脚本和原生前端页面。
+6. **RAG-ABSA 探索实验**：在 SemEval-2014 Restaurant 上搭建 No-RAG / Full-RAG / Filtered-RAG 对照流程，并进一步检验去标签、提示约束、严格方面过滤，以及非标签知识（方面-观点词知识卡）对方面级情感分类的影响。
 7. **判别式基线对照**：在同一数据划分上补充 TF-IDF + 逻辑回归 / 线性 SVM 与 BERT 微调基线，与 LLM 的 No-RAG / RAG 结果做受控比较。
 
 ## 功能
@@ -56,11 +56,12 @@ rag-kb-assistant/
 │   ├── run_state_eval.py      # 学习状态识别评测
 │   ├── run_ablation_eval.py   # 追问改写与多轮策略消融
 │   └── absa/                  # RAG-ABSA：SemEval 数据、BM25 检索、知识过滤、对照评测
-│       ├── data/              # 数据说明与下载脚本（原始 XML 不入库）
-│       ├── results/           # ABSA 全量 / 小样本 / 第二轮对照结果
-│       ├── data.py / retrieval.py / prompting.py
+│       ├── data/              # 数据说明、下载脚本与公开观点词典（原始 XML 不入库）
+│       ├── results/           # ABSA 全量 / 小样本 / 多轮对照 / 非标签实验 / 基线结果
+│       ├── data.py / retrieval.py / prompting.py / nonlabel.py
 │       ├── run_absa_eval.py   # 第一轮：No-RAG / Full-RAG / Filtered-RAG
 │       ├── run_absa_v2.py     # 第二轮：去标签 / 提示约束 / 严格方面过滤
+│       ├── run_nonlabel_eval.py # 第三轮：无标签样例 / 观点词知识卡对照
 │       ├── run_baselines.py   # 判别式基线：TF-IDF + LR / LinearSVC
 │       └── run_bert_baseline.py # 判别式上界：BERT 句对微调
 ├── tests/                     # pytest 单元测试（不需要 Milvus 和 API Key）
@@ -88,7 +89,7 @@ pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 Copy-Item .env.example .env      # macOS/Linux 用 cp
 # 编辑 .env，填入 DASHSCOPE_API_KEY；VECTOR_BACKEND 默认 local
 
-pytest -q                        # 应显示 62 passed，不消耗模型额度
+pytest -q                        # 应显示 67 passed，不消耗模型额度
 ```
 
 ### 方式 A：本地版（无需 Docker）
@@ -184,7 +185,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 引用与拒答 | 回答带 `[编号]`，返回 sources、score、confidence；无命中时不调用 LLM；生成后剔除超出实际来源范围的引用编号和尾部重复来源列表 | 让来源可追溯、拒答可检查，避免模型编造引用 |
 | 向量存储 | 默认本地 JSON，可切换 Milvus HNSW | 无 Docker 也能跑通，同时支持真实向量库 |
 | 多轮交互 | 会话持久化，状态、策略、检索改写写入 turn | 便于复现分析与后续评测 |
-| 测试与评测 | 62 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
+| 测试与评测 | 67 个单测，用 fake/临时目录替换外部服务；评测提供离线哈希向量基线 | 改动能离线回归验证，结果可复现 |
 | 本机模型服务 | 回环地址（localhost/127.0.0.1）统一绕过系统代理 | 开启 Clash 等系统代理时访问本机 Ollama 不会返回 502 |
 
 ## 评测结果
@@ -202,6 +203,7 @@ curl -X POST http://localhost:5000/api/knowledge/query \
 | 多轮策略编排 | 4 个场景共 12 轮 | 策略 / 检索宽度 / 主题锚定 | 12/12 / 12/12 / 8/8 |
 | RAG-ABSA（SemEval-2014 Restaurant，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | No-RAG 0.8501 / 0.5614；Full-RAG 0.8430 / 0.5539；Filtered-RAG 0.8395 / 0.5489 |
 | RAG-ABSA 第二轮（3 个 seed 各 100 条） | 300 条抽样测试样例 | Accuracy / Macro-F1 | No-RAG 0.8400 / 0.5469；Filtered-RAG 0.8133 / 0.5192；去标签 0.8433 / 0.5500；严格方面去标签 0.8467 / 0.5575 |
+| RAG-ABSA 第三轮：非标签知识（3 个 seed 各 100 条） | 300 条抽样测试样例 | Accuracy / Macro-F1 | No-RAG 0.8400 / 0.5469；无标签样例 0.8333 / 0.5369；观点词知识卡 0.8433 / 0.5530；知识卡+无标签样例 0.8233 / 0.5123 |
 | ABSA 判别式基线（TF-IDF + LR/SVM，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | 最佳 Accuracy 0.7257 / 0.4248（word+char LR）；最佳 Macro-F1 0.7028 / 0.5194（balanced LR） |
 | ABSA 判别式上界（BERT 微调，全量测试） | 3693 训练样例 / 1134 测试样例 | Accuracy / Macro-F1 | 标准 0.7998 / 0.5231；类别加权 0.7716 / 0.5817 |
 
@@ -281,6 +283,32 @@ Macro-F1 = 0.4766，准确率 = 0.5000。规则方法对「没听懂 / 好难 / 
 
 结论：① 带标签的过滤参考样例稳定地略微拉低效果；② 隐藏标签或加强提示可以消除这部分负作用，但并没有稳定超过 No-RAG；③ 在 7B 模型 + 情感标签参考样例这一设置下，检索主要提供的是「相似样例的标签先验」，而不是模型自身缺少的新知识，因此知识过滤只能「止损」，难以带来正收益。若要让 RAG 在该任务上真正增益，下一步应引入非标签知识（如方面级观点词/情感词典、解释性证据）或改用判别式基线做受控对比。结果文件：`absa_eval_v2.json`、`absa_eval_v2_seed7.json`、`absa_eval_v2_seed123.json`。
 
+#### 第三轮：非标签知识
+
+第二轮表明带标签的参考样例会把「标签先验」带入提示，因此第三轮完全不再提供任何标签，比较四组输入：
+
+| 变体 | 提供给模型的知识 |
+|---|---|
+| No-RAG | 仅评论文本 + 方面词 |
+| Unlabeled examples | 过滤后的 Top-3 参考评论（隐藏标签） |
+| Opinion knowledge | 方面-观点词知识卡（无标签、无参考样例） |
+| Opinion knowledge + unlabeled | 知识卡 + 无标签参考评论 |
+
+知识卡的构建完全忽略训练样本标签：仅从训练集评论文本中，统计方面词前后 ±6 token 窗口内出现的候选词，用 Bing Liu 公开观点词典（positive/negative）判定极性，再按方面和极性保留支持度最高的 8 个词；某方面没有匹配条目时回退到全局高频观点词。当前词典共 224 个条目、覆盖 1208 个方面（平均每个方面仅 0.19 个条目，覆盖较稀疏）；测试样例的方面词命中率约 57%–62%，全局回退约 38%–43%，没有空知识样本。提示只给出「该方面常伴随哪些褒贬词」，要求模型独立判断，不将知识卡视为标签。
+
+使用 seed=42 / 7 / 123 三个独立随机抽样的 100 条子集，共 300 条测试样例（模型 `qwen2.5:7b`，temperature=0）：
+
+| 变体 | Accuracy | Macro-F1 | seed 42 | seed 7 | seed 123 |
+|---|---|---|---|---|---|
+| No-RAG | 0.8400 | 0.5469 | 0.8000 / 0.5170 | 0.8700 / 0.5731 | 0.8500 / 0.5507 |
+| Unlabeled examples | 0.8333 | 0.5369 | 0.7900 / 0.5015 | 0.8700 / 0.5695 | 0.8400 / 0.5397 |
+| Opinion knowledge | **0.8433** | **0.5530** | 0.8200 / 0.5485 | 0.8700 / 0.5750 | 0.8400 / 0.5355 |
+| Opinion knowledge + unlabeled | 0.8233 | 0.5123 | 0.7900 / 0.5015 | 0.8700 / 0.5732 | 0.8100 / 0.4623 |
+
+（seed 列格式为 Accuracy / Macro-F1。）
+
+解读：① 仅 seed 42 上观点词知识卡带来较明显提升（Accuracy +2.0 个点、Macro-F1 +3.2 个点）；seed 7 基本持平，seed 123 略降；3 个 seed 平均仅 +0.33 个 Accuracy 点 / +0.61 个 Macro-F1 点，约相当于 1 条样本的差异，**不构成统计显著的提升**；② 纯知识卡没有重演带标签参考样例的负作用，但也没有稳定超越 No-RAG；③ 无标签参考评论以及「知识卡 + 无标签评论」整体更差，说明无标签样例仍可能引入噪声；④ 观点词知识卡只提供词级先验，覆盖稀疏（命中率约 57%–62%），尚不足以替代上下文推理。当前更稳妥的结论是：在 `qwen2.5:7b` 上，非标签观点词知识卡是一种低噪声的知识注入方式，但与 No-RAG 基本持平，RAG 增益仍需更强的知识表示、更多 seed/模型和全量测试验证。结果文件：`evals/absa/results/absa_nonlabel_pilot100.json`、`absa_nonlabel_seed7.json`、`absa_nonlabel_seed123.json`。
+
 #### 判别式基线对比
 
 为判断 LLM 的优势是否来自任务本身较简单，补充 TF-IDF + 逻辑回归 / 线性 SVM 基线，训练/测试划分与 LLM 实验完全一致（3693 / 1134）。特征为「评论文本 + 方面词重复两次」的词级 TF-IDF（1–2 gram，`min_df=2`，`sublinear_tf=True`，`max_features=30000`），部分变体加入 char_wb 3–5 gram 或 `class_weight="balanced"`；所有分类器固定 `random_state=42`。
@@ -325,6 +353,12 @@ python evals/absa/download_data.py --proxy http://127.0.0.1:7897
 python evals/absa/run_absa_eval.py --limit 100 --seed 42   # 第一轮小样本快速验证
 python evals/absa/run_absa_eval.py --limit 0               # 第一轮全量测试，需可用 LLM
 python evals/absa/run_absa_v2.py --limit 100 --seed 42     # 第二轮：去标签 / guard / 严格方面对照
+python evals/absa/run_nonlabel_eval.py --limit 100 --seed 42 \
+  --output evals/absa/results/absa_nonlabel_pilot100.json  # 第三轮：非标签知识对照
+python evals/absa/run_nonlabel_eval.py --limit 100 --seed 7 \
+  --output evals/absa/results/absa_nonlabel_seed7.json
+python evals/absa/run_nonlabel_eval.py --limit 100 --seed 123 \
+  --output evals/absa/results/absa_nonlabel_seed123.json
 python evals/absa/run_baselines.py                         # TF-IDF + LR / SVM 判别式基线
 python evals/absa/run_bert_baseline.py --class-weights none \
   --output evals/absa/results/absa_bert_standard.json      # BERT 微调（标准）
@@ -338,7 +372,8 @@ python evals/absa/run_bert_baseline.py --class-weights balanced \
 - 检索评测默认使用离线哈希向量，仅反映词面匹配能力；真实语义效果需用 `--embedder api` 重跑，并补充与 Milvus / DashScope 的对照。
 - 策略场景使用固定返回的 stub 检索器，验证的是控制流、检索宽度与查询改写是否正确，尚未评估生成回答质量。
 - 尚未评测：`llm` / `hybrid` 状态识别对比、回答相关性（LLM-judge 或人工评分）、拒答准确率与引用准确率、BM25 + RRF / rerank 对照。
-- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且两轮 LLM 实验都只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置。第二轮为 3 × 100 条抽样的探索性结果，且各模式间差异多在 1–2 条样本量级，尚需更多模型与全量测试验证。
+- ABSA 全量测试集类别分布不均衡（positive 728 / negative 196 / neutral 196 / conflict 14），且三轮 LLM 实验都只使用单一 `qwen2.5:7b` 模型；RAG 未带来提升的结论目前仅适用于该设置。第二、三轮均为 3 × 100 条抽样的探索性结果，且各模式间差异多在 1–2 条样本量级，尚需更多模型与全量测试验证。
+- 第三轮的非标签观点词知识卡只使用了 Bing Liu 公开词典和 ±6 token 窗口共现统计，字典对餐饮领域表达覆盖有限（如部分口语化褒贬词未被收录），且近邻窗口可能混入其他方面词的观点；测试样例方面词命中率约 57%–62%，因此目前只能说明该知识形式没有引入标签先验噪音，不能证明非标签知识本身无效。
 - BERT 基线只训练了单一 seed 的 `bert-base-uncased`（3 epoch），未做超参搜索、方面词掩码或跨模型验证；与 LLM 的结果来自同一数据划分与同一测试集，但训练/推理环境不同（本地 Ollama vs GPU 微调）。
 - 当前 LLM 与 RAG-ABSA 实验主要使用单一 `qwen2.5:7b` 模型；BERT 标准版未超过 LLM，类别加权版以 Accuracy 换 Macro-F1，后续仍需更多模型与更强基线的公平对比。
 
@@ -346,9 +381,11 @@ python evals/absa/run_bert_baseline.py --class-weights balanced \
 
 - 向量检索 + BM25 关键词检索，用 RRF 融合结果
 - 接入 rerank 模型，对 Top-K 结果二次排序
-- 在已完成的 RAG-ABSA 对照、TF-IDF 基线与 BERT 微调基线基础上，探索非标签知识（方面级观点词/情感词典、解释性证据）的受控对比
+- 在已完成的 RAG-ABSA 对照、非标签观点词知识卡、TF-IDF 基线与 BERT 微调基线基础上，扩展非标签知识（观点短语、证据句、跨领域词典）并补充全量测试与多种子验证
 - 扫描版 PDF 接入 OCR、目录增量同步
 
 ## 参考与致谢
 
 本项目的 RAG 基础架构参考了公开课程文档《RAG 知识库助手实战》中的设计说明。该文档只提供架构讲解，未包含可直接使用的源代码；本项目代码为重新实现，并在此基础上加入了学习状态识别、多轮检索改写、自适应检索和教学策略等模块。感谢原文档作者对 RAG 流程的清晰介绍。
+
+非标签知识实验使用 Bing Liu 公开的 Opinion Lexicon（positive/negative words），原始说明见 <https://www.cs.uic.edu/~liub/FBS/sentiment-analysis.html>；词典文件镜像自 <https://github.com/jeffreybreen/twitter-sentiment-analysis-tutorial-201107>。SemEval-2014 Task 4 Restaurant 数据来自公开评测数据集，仅用于学术实验，原始 XML 不纳入版本库。
