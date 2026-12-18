@@ -1,0 +1,186 @@
+{
+  "description": "本系统 RAG 问答 vs 通用模型（无资料检索）小实验。in_scope 题目来自 retrieval_eval.json，事实判分使用 facts 关键词组；out_of_scope 为 12 篇知识文档未覆盖的技术问题。",
+  "in_scope": [
+    {
+      "id": "q01",
+      "query": "RAG 的完整流程是什么？",
+      "source": "rag_intro.md",
+      "facts": [["检索", "召回"], ["生成", "大模型", "llm"], ["离线", "入库"], ["在线", "问答"]]
+    },
+    {
+      "id": "q02",
+      "query": "RAG 如何降低大模型幻觉？",
+      "source": "rag_intro.md",
+      "facts": [["幻觉", "编造"], ["上下文", "资料", "参考", "依据", "证据", "检索"]]
+    },
+    {
+      "id": "q03",
+      "query": "离线入库阶段要做哪些事情？",
+      "source": "rag_intro.md",
+      "facts": [["解析"], ["切分", "分段"], ["向量化", "向量"], ["写入", "入库", "存储"]]
+    },
+    {
+      "id": "q04",
+      "query": "递归文本切分器按什么顺序选择分隔符？",
+      "source": "chunking.md",
+      "facts": [["段落"], ["换行"], ["句号", "问号", "标点"]]
+    },
+    {
+      "id": "q05",
+      "query": "chunk_overlap 有什么作用？",
+      "source": "chunking.md",
+      "facts": [["重叠"], ["边界", "截断", "信息丢失", "上下文", "衔接", "丢失"]]
+    },
+    {
+      "id": "q06",
+      "query": "默认的 chunk_size 和 chunk_overlap 是多少？",
+      "source": "chunking.md",
+      "facts": [["500"], ["50"]]
+    },
+    {
+      "id": "q07",
+      "query": "余弦相似度和 L2 距离的阈值方向有什么不同？",
+      "source": "embedding_vector.md",
+      "facts": [["余弦", "余玄"], ["大于等于", ">=", "越大", "高于", "高相似"], ["l2"], ["小于等于", "<=", "越小", "低于", "距离小"]]
+    },
+    {
+      "id": "q08",
+      "query": "HNSW 的 ef 参数会影响什么？",
+      "source": "embedding_vector.md",
+      "facts": [["准确", "精确", "召回"], ["速度", "慢", "耗时", "效率"]]
+    },
+    {
+      "id": "q09",
+      "query": "更换 embedding 模型后为什么要重新写入数据？",
+      "source": "embedding_vector.md",
+      "facts": [["向量空间", "向量表示", "语义空间", "向量", "空间", "维度"], ["变化", "不同", "改变", "不一致", "失效"]]
+    },
+    {
+      "id": "q10",
+      "query": "local 后端的数据保存在哪里？",
+      "source": "milvus_local.md",
+      "facts": [["data/local_store", "local_store"]]
+    },
+    {
+      "id": "q11",
+      "query": "如何切换向量库后端？",
+      "source": "milvus_local.md",
+      "facts": [["vector_backend"], ["local", "milvus"]]
+    },
+    {
+      "id": "q12",
+      "query": "集合名称有什么命名限制？",
+      "source": "milvus_local.md",
+      "facts": [["字母"], ["数字"], ["下划线"], ["开头", "首字符", "首字母"]]
+    },
+    {
+      "id": "q13",
+      "query": "同名的文档重复上传会怎样？",
+      "source": "milvus_local.md",
+      "facts": [["跳过", "忽略"], ["replace", "替换"], ["删除", "清空", "重新"]]
+    },
+    {
+      "id": "q14",
+      "query": "回答中的方括号编号表示什么？",
+      "source": "prompt_citation.md",
+      "facts": [["引用", "参考", "来源", "出处"]]
+    },
+    {
+      "id": "q15",
+      "query": "检索无命中时系统会怎么处理？",
+      "source": "prompt_citation.md",
+      "facts": [["不调用", "跳过", "不会调用", "不请求", "不触发"], ["拒答", "无法回答", "没有找到", "未找到", "提示", "返回"]]
+    },
+    {
+      "id": "q16",
+      "query": "为什么短追问需要改写检索查询？",
+      "source": "query_rewrite.md",
+      "facts": [["缺少", "没有", "缺乏", "不含", "不带"], ["主题", "上下文", "指代", "信息"]]
+    },
+    {
+      "id": "q17",
+      "query": "连续困惑时检索主题应该锚定在哪里？",
+      "source": "query_rewrite.md",
+      "facts": [["最近", "上一", "最后"], ["中性", "好奇", "实质内容", "有内容", "实质"]]
+    },
+    {
+      "id": "q18",
+      "query": "学习状态识别有哪四类标签？",
+      "source": "learner_state.md",
+      "facts": [["困惑"], ["挫败"], ["好奇"], ["中性"]]
+    },
+    {
+      "id": "q19",
+      "query": "规则识别对哪些表达容易漏判？",
+      "source": "learner_state.md",
+      "facts": [["隐含", "间接", "隐式", "卡住", "跟不上"]]
+    },
+    {
+      "id": "q20",
+      "query": "连续困惑时用什么教学策略？",
+      "source": "teaching_strategy.md",
+      "facts": [["分步", "拆解", "拆成", "步骤", "一步一步"], ["小问题", "检查", "确认", "提问", "理解"]]
+    },
+    {
+      "id": "q21",
+      "query": "挫败状态下系统如何回应？",
+      "source": "teaching_strategy.md",
+      "facts": [["安抚", "共情", "安慰", "鼓励", "稳定情绪"], ["最简", "简单", "简化", "简短"]]
+    },
+    {
+      "id": "q22",
+      "query": "对话接口返回哪些字段？",
+      "source": "api_flask.md",
+      "facts": [["answer", "回答"], ["learner_state", "学习状态"], ["retrieval_query", "检索改写", "改写"], ["used_k", "召回数量", "实际使用"]]
+    },
+    {
+      "id": "q23",
+      "query": "会话记录保存在哪个目录？",
+      "source": "api_flask.md",
+      "facts": [["data/sessions", "sessions"]]
+    },
+    {
+      "id": "q24",
+      "query": "单元测试如何避免依赖外部服务？",
+      "source": "testing_failure.md",
+      "facts": [["fake", "模拟", "mock", "桩", "替身", "假对象"], ["临时目录", "temp", "tmp", "临时"]]
+    },
+    {
+      "id": "q25",
+      "query": "扫描版 PDF 为什么提取不到文本？",
+      "source": "testing_failure.md",
+      "facts": [["扫描"], ["文字层", "文本层", "文字", "文本"]]
+    },
+    {
+      "id": "q26",
+      "query": "LangGraph 的条件边和检查点有什么作用？",
+      "source": "langgraph_basics.md",
+      "facts": [["条件边"], ["分支", "选择"], ["检查点", "checkpoint"], ["保存", "持久化", "记忆", "状态"]]
+    },
+    {
+      "id": "q27",
+      "query": "什么是 ReAct 思路？",
+      "source": "agent_tools.md",
+      "facts": [["推理", "思考", "reasoning"], ["行动", "工具", "action"]]
+    },
+    {
+      "id": "q28",
+      "query": "Agent 调用工具时需要哪些保护？",
+      "source": "agent_tools.md",
+      "min_match": 3,
+      "facts": [["参数", "schema", "模式"], ["错误处理", "异常"], ["轮数", "次数", "循环", "迭代"], ["轨迹", "记录", "日志"], ["超时", "timeout"]]
+    }
+  ],
+  "out_of_scope": [
+    {"id": "o01", "query": "Transformer 的自注意力机制如何计算？"},
+    {"id": "o02", "query": "LoRA 微调的原理是什么？"},
+    {"id": "o03", "query": "BM25 与 TF-IDF 的区别是什么？"},
+    {"id": "o04", "query": "Milvus 的 IVF_FLAT 索引是如何工作的？"},
+    {"id": "o05", "query": "什么是 RAG 中的 HyDE 查询扩展？"},
+    {"id": "o06", "query": "Docker Compose 如何配置健康检查？"},
+    {"id": "o07", "query": "PyTorch 中 DataLoader 的 num_workers 有什么作用？"},
+    {"id": "o08", "query": "交叉熵损失函数的公式是什么？"},
+    {"id": "o09", "query": "FastAPI 的依赖注入是如何实现的？"},
+    {"id": "o10", "query": "Java 的垃圾回收机制有哪些？"}
+  ]
+}
